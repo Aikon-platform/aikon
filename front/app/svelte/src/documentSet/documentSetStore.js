@@ -14,19 +14,6 @@ const createWorker = () => new Worker(
 );
 
 export function createDocumentSetStore(documentSetId) {
-
-    // TO DELETE
-    // const documentSetId = 413; // histoire naturelle
-    // const documentSetId = 414; // nicolas
-    // const documentSetId = 437; // physiologus
-    // const documentSetId = 416; // de materia medica
-    // const documentSetId = 417; // traité de géométrie
-    // const documentSetId = 418; // encyclopédie mathématique
-    // const documentSetId = 436; // Jombert complet
-    // const documentSetId = 432; // Jombert incomplet
-    // documentSetId = 455; // Set benchmark
-    // TO DELETE
-
     const error = writable(null);
     const loading = writable(false);
     const loadingProgress = writable({ loaded: 0, done: false });

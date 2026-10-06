@@ -93,7 +93,7 @@
                 <div class="grid is-gap-2">
                     {#each Object.values(Object.values($selected)[0] || {}) as meta}
                         <div class="selection cell">
-                            <figure class="image is-64x64 card">
+                            <figure class="image is-64x64 card region-card">
                                 <img src="{refToIIIF(meta.img, meta.xywh, '96,')}" alt="Extracted region"/>
                                 <div class="overlay is-center">
                                     <span class="overlay-desc">{meta.title}</span>

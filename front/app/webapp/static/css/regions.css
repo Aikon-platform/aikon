@@ -3,7 +3,7 @@ svg {
     overflow: visible;
     vertical-align: -.125em;
 }
-.card {
+.region-card {
     overflow: hidden;
 }
 .overlay {
