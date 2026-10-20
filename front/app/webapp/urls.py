@@ -364,7 +364,9 @@ urlpatterns += [
         get_json_region_set_simil,
         name="get_json_region_set_similarity",
     ),
-    path(f"{APP_NAME}/raw/<str:model_name>/<int:rid>", get_json_record, name="record-raw"),
+    path(
+        f"{APP_NAME}/raw/<str:model_name>/<int:rid>", get_json_record, name="record-raw"
+    ),
     path(
         f"{APP_NAME}/witness/select",
         witness_select_fields,
