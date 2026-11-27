@@ -6,7 +6,7 @@ Start / stop AIKON.
 
 up   (default)  docker services up; in dev mode also runs the front on the
                 host (runserver, celery, vite --watch, livereload) until Ctrl+C.
-build           build front docker containers for prod
+build           build front docker containers
 down            stops everything (docker compose down + api if delegated)
 logs            follows the docker services logs
 doctor          summarize
@@ -320,7 +320,7 @@ if __name__ == "__main__":
         else:
             log(
                 f"→ {read_env(ROOT / 'docker' / '.env')['BASE_URL']} (stop with `python run.py down`)",
-                **{**LOG_KWARGS, "compact": False}
+                **{**LOG_KWARGS, "compact": False},
             )
     else:
         sys.exit(__doc__)

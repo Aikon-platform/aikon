@@ -11,6 +11,7 @@
     import HistogramFilter from "./HistogramFilter.svelte";
     import {typeInfo} from "../../regions/similarity/similarityType.js";
     import {pairCats} from "../documentSetStore.js";
+    import {connectedComponents} from "../clusters/clusterStore.js";
     import {colorDot, i18n, initPagination, pageUpdate, shorten, syncStoreWithURL} from "../../utils.js";
     import {pageSize} from "../../constants.js";
 
@@ -33,67 +34,123 @@
         bar: {en: "{s} / {c} {type} pair(s). Click to show / hide", fr: "{s} / {c} paire(s) {type}. Cliquer pour afficher / masquer"},
     };
 
-    const unsubs = [];
-    const [wits, cats, types] = ["pwit", "pcat", "ptype"].map(param => {
-        const s = writable(new Set());
-        unsubs.push(s.subscribe(syncStoreWithURL(s, param, "set")));
-        return s;
+    const unsubscribers = [];
+    const [witnessFilter, categoryFilter, typeFilter] = ["pwit", "pcat", "ptype"].map(urlParam => {
+        const store = writable(new Set());
+        unsubscribers.push(store.subscribe(syncStoreWithURL(store, urlParam, "set")));
+        return store;
     });
-    onDestroy(() => unsubs.forEach(u => u()));
+    onDestroy(() => unsubscribers.forEach(unsubscribe => unsubscribe()));
 
     const currentPage = writable(1);
     initPagination(currentPage, "pp");
-    const pager = {currentPage, handlePageUpdate: n => pageUpdate(n, currentPage, "pp")};
+    const pager = {currentPage, handlePageUpdate: pageNb => pageUpdate(pageNb, currentPage, "pp")};
 
-    const setFilter = (store, s) => (store.set(s), pager.handlePageUpdate(1));
-    const toggle = (store, v) => setFilter(store, (s => (s.delete(v) || s.add(v), s))(new Set(get(store))));
-    const setWits = ids => ids.join() !== [...$wits].join() && setFilter(wits, new Set(ids));
-    const count = (ps, keysOf) => ps.reduce((c, p) => (keysOf(p).forEach(k => c[k] = (c[k] ?? 0) + 1), c), {});
+    const setFilter = (store, values) => {
+        store.set(values);
+        pager.handlePageUpdate(1);
+    };
+
+    const toggle = (store, value) => {
+        const values = new Set(get(store));
+        values.has(value) ? values.delete(value) : values.add(value);
+        setFilter(store, values);
+    };
+
+    const setWitnesses = ids => ids.join() !== [...$witnessFilter].join() && setFilter(witnessFilter, new Set(ids));
+
+    /** counts pairs per key, a pair can have several keys: {key: nb} */
+    const countBy = (pairList, keysOf) => pairList.reduce((counts, pair) => {
+        keysOf(pair).forEach(key => counts[key] = (counts[key] ?? 0) + 1);
+        return counts;
+    }, {});
+
+    const typeOf = pair => [pair.similarityType];
     const typeIcon = type => `<span class="icon is-small is-align-self-center" title="${typeInfo[type].title}">${typeInfo[type].svg}</span>`;
-    const barTitle = (c, s, type) => i18n("bar", t).replace("{s}", s).replace("{c}", c).replace("{type}", typeInfo[type].title);
+    const barTitle = (total, selected, type) => i18n("bar", t).replace("{s}", selected).replace("{c}", total).replace("{type}", typeInfo[type].title);
 
-    const compare = (a, b) => a.reduce((d, v, i) => d || v - b[i], 0);
+    /** lexicographic comparison of two arrays of numbers */
+    const compareKeys = (a, b) => a.reduce((diff, value, i) => diff || value - b[i], 0);
     /** document order: [sidebar rank of the digitization, page, y] */
-    const position = (rank, img) => [rank.get(img.digit), img.canvas, +img.xywh?.[1] || 0];
+    const position = (docRank, img) => [docRank.get(img.digit), img.canvas, +img.xywh?.[1] || 0];
+
+    /** applies witness, category and type filters, returning the counts displayed by each filter */
+    function filterPairs(allPairs, witOfDigit, cats, witnessIds, catIds, typeIds) {
+        const isSelected = digit => witnessIds.has(witOfDigit.get(digit));
+        const scopePairs = allPairs.filter(p =>
+            pairCats(p).some(c => cats.includes(c))
+            && (!witnessIds.size || (isSelected(p.digit_1) && isSelected(p.digit_2)))
+        );
+        const catPairs = scopePairs.filter(p => !catIds.size || pairCats(p).some(c => catIds.has(c)));
+        const catTypeCounts = countBy(catPairs, typeOf);
+
+        const bars = Object.entries(countBy(scopePairs, typeOf)).map(([type, total]) => ({
+            key: +type,
+            total,
+            part: catTypeCounts[type] ?? 0,
+            label: typeIcon(type),
+            title: barTitle(total, catTypeCounts[type] ?? 0, type)
+        }));
+
+        return {
+            catCounts: countBy(scopePairs, pairCats),
+            bars,
+            filtered: catPairs.filter(p => !typeIds.size || typeIds.has(p.similarityType))
+        };
+    }
+
+    /** Map<imgId, cluster rank>, biggest clusters first */
+    const rankByCluster = pairList => new Map(
+        connectedComponents(pairList)
+            .sort((a, b) => b.length - a.length)
+            .flatMap((members, rank) => members.map(imgId => [imgId, rank]))
+    );
+
+    /** sorts pairs by cluster (if clusterRank is given), then by document order; left image comes first in the documents */
+    function sortPairs(pairList, images, documentNodes, clusterRank) {
+        const docRank = new Map(documentNodes.map(([id], i) => [id, i]));
+
+        return pairList
+            .map(pair => {
+                const [left, right] = [pair.id_1, pair.id_2]
+                    .map(id => images.get(id))
+                    .map(img => ({img, pos: position(docRank, img)}))
+                    .sort((a, b) => compareKeys(a.pos, b.pos));
+                const docKey = [...left.pos, ...right.pos];
+                return {p: pair, l: left.img, r: right.img, key: clusterRank ? [clusterRank.get(pair.id_1), ...docKey] : docKey};
+            })
+            .sort((a, b) => compareKeys(a.key, b.key));
+    }
 
     /** `swapped`: the modal was opened from the right image, which is the query until the next navigation */
     let modalOpen = false, modalIndex = 0, swapped = false;
-    const openModal = (i, right) => [modalIndex, swapped, modalOpen] = [offset + i, right, true];
-    const onNavigate = ({detail}) => (swapped = false, pager.handlePageUpdate(Math.floor(detail.index / pageSize) + 1));
+    const openModal = (i, fromRight) => [modalIndex, swapped, modalOpen] = [offset + i, fromRight, true];
+    const onNavigate = ({detail}) => {
+        swapped = false;
+        pager.handlePageUpdate(Math.floor(detail.index / pageSize) + 1);
+    };
 
-    $: scopeCats = $wits.size === 2 ? [UNCAT, ...CATS] : CATS;
-    $: if (!scopeCats.includes(UNCAT) && $cats.has(UNCAT)) toggle(cats, UNCAT);
-    $: inScope = pairs.filter(p => pairCats(p).some(c => scopeCats.includes(c))
-        && (!$wits.size || ($wits.has(witOfDigit.get(p.digit_1)) && $wits.has(witOfDigit.get(p.digit_2)))));
-    $: catCounts = count(inScope, pairCats);
-    $: inCat = inScope.filter(p => !$cats.size || pairCats(p).some(c => $cats.has(c)));
-    $: inCatCounts = count(inCat, p => [p.similarityType]);
-    $: bars = Object.entries(count(inScope, p => [p.similarityType])).map(([type, total]) => ({
-        key: +type, total, part: inCatCounts[type] ?? 0, label: typeIcon(type), title: barTitle(total, inCatCounts[type] ?? 0, type)
-    }));
-    $: filtered = inCat.filter(p => !$types.size || $types.has(p.similarityType));
+    $: availableCats = $witnessFilter.size === 2 ? [UNCAT, ...CATS] : CATS;
+    $: if (!availableCats.includes(UNCAT) && $categoryFilter.has(UNCAT)) toggle(categoryFilter, UNCAT);
 
-    $: rank = new Map($sortedDocumentNodes.map(([id], i) => [id, i]));
-    $: sorted = filtered
-        .map(p => {
-            const [l, r] = [p.id_1, p.id_2].map(id => $imageNodes.get(id)).map(img => ({img, pos: position(rank, img)}))
-                .sort((a, b) => compare(a.pos, b.pos));
-            return {p, l: l.img, r: r.img, key: [...l.pos, ...r.pos]};
-        })
-        .sort((a, b) => compare(a.key, b.key));
+    $: ({catCounts, bars, filtered} = filterPairs(pairs, witOfDigit, availableCats, $witnessFilter, $categoryFilter, $typeFilter));
+    /** clusters use every categorized pair, so that display filters do not split them; uncategorized pairs (2 witnesses) keep document order */
+    $: clusterRank = availableCats.includes(UNCAT) ? null : rankByCluster(pairs.filter(p => pairCats(p).some(c => CATS.includes(c))));
+    $: sorted = sortPairs(filtered, $imageNodes, $sortedDocumentNodes, clusterRank);
+
     $: offset = ($currentPage - 1) * pageSize;
     $: pagePairs = sorted.slice(offset, offset + pageSize);
 </script>
 
 <div class="level-left is-flex is-justify-content-space-between">
     <div class="mr-3" style="width: 30rem">
-        <InputDropdown multiple={true} start={[...$wits]} placeholder={i18n("witnesses", t)} lightDisplay={true}
+        <InputDropdown multiple={true} start={[...$witnessFilter]} placeholder={i18n("witnesses", t)} lightDisplay={true}
                        choicesItems={witnesses.map(w => ({value: w.id, label: shorten(w.title), prefix: `${colorDot(w.color)} #${w.id}`, prefixType: "text"}))}
-                       on:updateValues={e => setWits(e.detail)}/>
+                       on:updateValues={e => setWitnesses(e.detail)}/>
     </div>
     <div class="is-flex is-align-items-center" style="gap: 2rem;">
-        <HistogramFilter {bars} selected={$types} toggle={type => toggle(types, type)}/>
-        <CategoryFilter categories={scopeCats.filter(c => catCounts[c])} counts={catCounts} selected={$cats} toggle={c => toggle(cats, c)}/>
+        <HistogramFilter {bars} selected={$typeFilter} toggle={type => toggle(typeFilter, type)}/>
+        <CategoryFilter categories={availableCats.filter(c => catCounts[c])} counts={catCounts} selected={$categoryFilter} toggle={c => toggle(categoryFilter, c)}/>
     </div>
 </div>
 
@@ -119,8 +176,11 @@
                     </span>
                     <span class="tag ml-4 mb-0">{p.score?.toFixed(2) ?? "–"}</span>
                 </div>
-                <PairCategoryToolbar qImg={p.id_1} sImg={p.id_2} category={p.category || null} isSelectedByUser={p.userMatch}
-                                     similarityType={p.similarityType} onChange={category => patchPairs([{img_1: p.id_1, img_2: p.id_2, category}])}/>
+                <PairCategoryToolbar qImg={p.id_1} sImg={p.id_2}
+                                     category={p.category || null}
+                                     isSelectedByUser={p.userMatch}
+                                     similarityType={p.similarityType}
+                                     onChange={category => patchPairs([{img_1: p.id_1, img_2: p.id_2, category}])}/>
             </div>
         </div>
     {/each}
