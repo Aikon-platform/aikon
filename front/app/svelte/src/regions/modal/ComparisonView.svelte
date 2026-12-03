@@ -53,7 +53,7 @@
         {/if}
     </div>
     <div class="is-flex is-align-items-center is-justify-content-center is-gap-2 m-auto">
-        <InputToggle start={false} buttonDisplay={true} on:updateChecked={() => overlay = !overlay}
+        <InputToggle start={false} buttonDisplay={true} on:updateChecked={(e) => overlay = e.detail}
                      toggleLabel={i18n("overlay", t)}/>
         {#if !overlay}
             <InputToggle toggleLabel={i18n("toPageView", t)} start={fullPage} on:updateChecked={e => fullPage = e.detail}/>

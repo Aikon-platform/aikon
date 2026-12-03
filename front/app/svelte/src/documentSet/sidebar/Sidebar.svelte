@@ -254,9 +254,9 @@
             <hr>
 
             <InputToggle toggleLabel={i18n("hideEmpty", t)}
-                 on:updateChecked={() => $hideEmpty = !$hideEmpty}
-                 start={$hideEmpty}
-                 buttonDisplay={true}
+                on:updateChecked={(e) => { console.log(e.detail); $hideEmpty = e.detail }}
+                start={$hideEmpty}
+                buttonDisplay={true}
             />
 
             <hr>

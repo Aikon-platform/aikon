@@ -184,7 +184,10 @@
                                     <div class="is-flex is-align-items-center" style="width: 350px; margin: auto">
                                         {#if scatterData.mode === 'image'}
                                             <span>
-                                                <InputToggle toggleLabel={i18n("toPageView", t)} start={fullPage} on:updateChecked={e => fullPage = e.detail}/>
+                                                <InputToggle toggleLabel={i18n("toPageView", t)}
+                                                    start={fullPage}
+                                                    on:updateChecked={e => fullPage = e.detail}
+                                                />
                                             </span>
                                         {/if}
 

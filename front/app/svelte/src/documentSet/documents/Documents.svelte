@@ -143,7 +143,11 @@
             {/each}
         </div>
         <div class="level-item">
-            <InputToggle start={scoreFilter} buttonDisplay={true} toggleLabel={i18n("scoreFilter", t)} on:updateChecked={e => scoreFilter = e.detail}/>
+            <InputToggle start={scoreFilter}
+                buttonDisplay={true}
+                toggleLabel={i18n("scoreFilter", t)}
+                on:updateChecked={e => scoreFilter = e.detail}
+            />
         </div>
     </div>
 </div>

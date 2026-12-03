@@ -188,8 +188,10 @@
             </div>
         </div>
         {#if isInModal}
-            <InputToggle toggleLabel={i18n("showSameWitness", t)} start={$showSameWitness}
-                         on:updateChecked={e => showSameWitness.set(e.detail)}/>
+            <InputToggle
+                toggleLabel={i18n("showSameWitness", t)}
+                start={$showSameWitness}
+                on:updateChecked={e => showSameWitness.set(e.detail)}/>
         {/if}
     {/snippet}
 
