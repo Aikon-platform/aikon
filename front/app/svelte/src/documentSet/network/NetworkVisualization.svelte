@@ -76,14 +76,14 @@
                 docIds: new Set($selectedNodes.map(n => n.digit)),
                 imageIds: new Set($selectedNodes.map(n => n.id)),
             }));
-   run(() => {
+   $effect(() => {
        if ($networkData && container) renderVisualization();
    });
 </script>
 
 <div>
     <div class="is-flex is-align-items-center mb-3" style="gap: 0.5rem;">
-        <button class="toggle-button button is-small is-link is-light mb-0" onclick={toggleSelectionMode}>
+        <button class="toggle-button button is-small is-link is-light mb-0" onclick={() => toggleSelectionMode()}>
             {#if selectionMode}
             <span class="icon px-4">
                 <i class="fas fa-hand-pointer"></i>
