@@ -75,7 +75,7 @@
     const onNavigate = ({detail}) => (swapped = false, pager.handlePageUpdate(Math.floor(detail.index / pageSize) + 1));
 
     let scopeCats = $derived($wits.size === 2 ? [UNCAT, ...CATS] : CATS);
-    run(() => {
+    $effect(() => {
         if (!scopeCats.includes(UNCAT) && $cats.has(UNCAT)) toggle(cats, UNCAT);
     });
     let inScope = $derived(pairs.filter(p => pairCats(p).some(c => scopeCats.includes(c))
