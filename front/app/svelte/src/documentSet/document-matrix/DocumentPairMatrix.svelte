@@ -335,7 +335,7 @@
             .attr("font-size", "11px").attr("fill", "var(--bulma-text)").text(truncate(`${doc.title} (${suffix})`, size - 20));
     }
     let scatterData = $derived(doc1 && doc2 && pairs.length ? buildScatter(doc1, doc2, pairs, mode, hideEmpty) : null);
-    run(() => {
+    $effect.pre(() => {
         if (container && scatterData) render();
     });
 </script>
