@@ -286,10 +286,10 @@
         ? new Set($edges.map(e => e.source < e.target ? `${e.source}-${e.target}` : `${e.target}-${e.source}`))
         : new Set());
     let matrixData = $derived(buildMatrix(documents, scoreData, docStats, normalize, imageCountMap, mode, $coverageData));
-    run(() => {
+    $effect.pre(() => {
         if (container && matrixData.docs.length) { edgeKeys; render(); }
     });
-    run(() => {
+    $effect.pre(() => {
         if (container && matrixData.docs.length) render();
     });
 </script>
