@@ -44,7 +44,7 @@
     let viewMode = $state("matches");
 
     let documents = $derived($visibleDocuments);
-    run(() => {
+    $effect(() => {
         if (selectedCell && [selectedCell.doc1, selectedCell.doc2].some(d => !documents.some(v => v.id === d.id))) selectedCell = null;
     });
 
