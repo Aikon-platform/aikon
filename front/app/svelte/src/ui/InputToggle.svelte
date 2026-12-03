@@ -26,26 +26,29 @@
     let { toggleLabel, start = false, buttonDisplay = false } = $props();
 
     const htmlId = `input-toggle-${window.crypto.randomUUID()}`;
-    const dispatch = createEventDispatcher(resetInputCheckbox);
+    const dispatch = createEventDispatcher();
 
-    const resetTriggerContext = getContext("resetTrigger") || undefined;
-    resetTriggerContext?.subscribe(resetInputCheckbox);
+    const resetTriggerContext = getContext("resetTrigger");
+    const unsub = resetTriggerContext?.subscribe(resetInputCheckbox);
+    $effect(() => () => unsub?.());
 
     let isChecked = $state(start);
-    run(() => {
-        dispatch("updateChecked", isChecked);
-    });
 
-    ///////////////////////////////////////////
+    // update state and dispatch new value
+    function setChecked(value) {
+        isChecked = value;
+        dispatch("updateChecked", isChecked);
+    };
+
+    function resetInputCheckbox() {
+        setChecked(start);
+    }
 
     const toggleOnClick = (e) => {
         e.preventDefault;
-        isChecked = !isChecked;
+        setChecked(!isChecked);
     }
 
-    function resetInputCheckbox() {
-        isChecked = start;
-    }
 </script>
 
 <button id={htmlId} name={htmlId} aria-label={toggleLabel} onclick={(e) => toggleOnClick(e)}
