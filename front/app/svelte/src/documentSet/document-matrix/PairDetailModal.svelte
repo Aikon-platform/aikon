@@ -144,12 +144,12 @@
     onMount(() => window.addEventListener("keydown", handleKeydown));
     onDestroy(() => window.removeEventListener("keydown", handleKeydown));
 
-    run(() => {
+    $effect(() => {
         if (scatterData?.mode !== 'image') fullPage = false;
     });
     let navLimits = $derived(scatterData ? getNavLimits(scatterData) : {max1: 0, max2: 0});
     let modalData = $derived(navState && scatterData && navLimits ? buildModalData(navState, scatterData, navLimits, pairCat) : null);
-    run(() => {
+    $effect(() => {
         if (modalElement) active ? modalElement.classList.add("is-active") : modalElement.classList.remove("is-active");
     });
 </script>
