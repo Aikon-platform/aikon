@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import {onMount, onDestroy, createEventDispatcher} from "svelte";
     import {closeModal, refToIIIF, i18n, sendTo} from "../../utils.svelte.js";
     import {appName} from "../../constants.js";

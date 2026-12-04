@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import Tabs from "../../ui/Tabs.svelte";
     import RegionCard from "../RegionCard.svelte";
     import PageView from "./PageView.svelte";

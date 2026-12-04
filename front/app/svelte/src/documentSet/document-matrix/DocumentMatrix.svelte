@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import {i18n} from "../../utils.svelte.js";
     import DownloadPng from "../../ui/DownloadPng.svelte";
     import SplitLayout from "../../ui/SplitLayout.svelte";

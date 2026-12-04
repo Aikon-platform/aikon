@@ -33,7 +33,6 @@
         better set min and max first way above expected start value
 -->
 <script>
-    import { run } from 'svelte/legacy';
     import { onMount, onDestroy, createEventDispatcher, getContext, mount } from "svelte";
 
     import "nouislider/dist/nouislider.css";

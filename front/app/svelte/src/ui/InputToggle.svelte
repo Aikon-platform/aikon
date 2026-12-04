@@ -6,8 +6,6 @@
     - resetting is done by getting the `resetTrigger` context which holds a writable store, subscribing to it, and when it updates, triggering `resetInputCheckbox`
 -->
 <script>
-    import { run } from 'svelte/legacy';
-
     import { createEventDispatcher, getContext } from "svelte";
 
     ///////////////////////////////////////////

@@ -1,6 +1,4 @@
 <script>
-    import { run, stopPropagation } from 'svelte/legacy';
-
     import { createEventDispatcher } from "svelte";
     import { RegionItem } from "./types.js";
     import { regionsStore } from "./regionsStore.js";
@@ -53,14 +51,16 @@
     let currentRegion = $derived(new RegionItem(item));
     let isCopied = $derived(currentRegion.copyId === $clipBoard);
     let imgSrc = $derived(url ?? currentRegion.url(null, height === "full" ? "full" : isSquare ? `${height},` : `,${height}`));
-    run(() => {
+    $effect(() => {
         isInModal && loadWitnessTitle(currentRegion.witnessId);
     });
 
     const dispatch = createEventDispatcher();
     const openModal = () => isInModal ? null : dispatch("openModal", { index });
 
-    const download = async () => {
+    /** @type {(e: Event) => void} */
+    const download = async (e) => {
+        e.stopPropagation();
         const res = await fetch(currentRegion.url(null, "full"));
         const url = URL.createObjectURL(await res.blob());
         Object.assign(document.createElement("a"), { href: url, download: `${currentRegion.ref.replace(".jpg", "")}.jpg` }).click();
@@ -86,7 +86,7 @@
 
     <div class="region-btn ml-1">
         {#if copyable}
-        <button class="button tag" onclick={stopPropagation(() => regionsStore.copyRef(currentRegion.copyId))}>
+        <button class="button tag" onclick={(e) => { e.stopPropagation(); regionsStore.copyRef(currentRegion.copyId) }}>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512">
                 {#if isCopied}
                     <path d="M208 0H332.1c12.7 0 24.9 5.1 33.9 14.1l67.9 67.9c9 9 14.1 21.2 14.1 33.9V336c0 26.5-21.5 48-48 48H208c-26.5 0-48-21.5-48-48V48c0-26.5 21.5-48 48-48zM48 128h80v64H64V448H256V416h64v48c0 26.5-21.5 48-48 48H48c-26.5 0-48-21.5-48-48V176c0-26.5 21.5-48 48-48z"/>
@@ -103,7 +103,10 @@
             <ModalOpener on:open={openModal}/>
         {/if}
         {#if downloadable}
-            <button class="button tag mb-1 p-0 p-2 has-text-link" onclick={stopPropagation(download)} title={i18n("downloadImg", t)}>
+            <button class="button tag mb-1 p-0 p-2 has-text-link"
+                onclick={download}
+                title={i18n("downloadImg", t)}
+            >
                 <i class="fa-solid fa-download"></i>
             </button>
         {/if}

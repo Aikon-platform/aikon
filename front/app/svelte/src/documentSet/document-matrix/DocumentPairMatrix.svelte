@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import * as d3 from "d3";
     import {createEventDispatcher} from "svelte";
     import {i18n} from "../../utils.svelte.js";

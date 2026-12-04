@@ -1,6 +1,4 @@
 <script>
-   import { run } from 'svelte/legacy';
-
     import { onDestroy } from "svelte";
     import { createCanvas } from "./network-canvas.js";
     import { createSvg } from "./network-svg.js";

@@ -1,8 +1,6 @@
 <!-- @migration-task-ok Error while migrating Svelte code: can't migrate `$: digitsOf = [...$documentNodes].reduce((m, [id, d]) => (push(m, witOf(d), id), m), new Map());` to `$derived` because there's a variable named derived.
      Rename the variable and try again or migrate by hand. -->
 <script>
-    import { run } from 'svelte/legacy';
-
     import {onDestroy} from "svelte";
     import {writable, derived} from "svelte/store";
     import InputDropdown from "../../ui/InputDropdown.svelte";

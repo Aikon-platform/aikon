@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import { setContext } from "svelte";
     import { RegionItem } from "../regions/types.js";
     import RegionTabs from "../regions/modal/RegionTabs.svelte";

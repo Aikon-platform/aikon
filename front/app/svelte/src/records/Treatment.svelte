@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import Item from "./Item.svelte";
     import {appLang, appName, regionsType} from "../constants.js";
     import {getSuccess, showMessage} from "../utils.svelte.js";

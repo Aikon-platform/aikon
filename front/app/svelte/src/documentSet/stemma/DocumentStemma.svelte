@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import { onMount, tick } from "svelte";
     import RightClick from "../../ui/RightClick.svelte";
     import StemmaModalEditor from "./StemmaModalEditor.svelte";

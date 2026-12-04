@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import { appLang } from "../constants";
     import { openModal } from "../utils.svelte";
     /**

@@ -1,5 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
 
     import {onDestroy, setContext} from "svelte";
     import { activeLayout } from "../ui/tabStore.js";

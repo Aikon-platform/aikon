@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import {onDestroy} from "svelte";
     import {writable, get} from "svelte/store";
     import InputDropdown from "../../ui/InputDropdown.svelte";

@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import { appLang } from "../../constants.js";
     import NavigationArrow from "../../ui/NavigationArrow.svelte";
     import {RegionItem} from "../types.js";

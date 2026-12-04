@@ -1,6 +1,4 @@
 <script>
-    import { run } from 'svelte/legacy';
-
     import { createEventDispatcher } from "svelte";
     import { appLang } from "../constants.js";
 
