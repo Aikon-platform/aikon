@@ -70,7 +70,7 @@
     let scatterData = $state(null);
     let matrixScope = $state("full");
 
-    run(() => {
+    $effect.pre(() => {
         documentSetStore.updateSelectedNodes($selectedNodes.map(n => n.id));
     });
     let pairMatrixData = $derived($selectedCell ? {
@@ -97,7 +97,7 @@
         return base.filter(d => $selectedDocuments.has(d.id));
     })());
     let needsSelection = $derived($selectedViz && !$selectedNodes.length && matrixScope !== "full");
-    run(() => {
+    $effect.pre(() => {
         if (matrixScope) selectedCluster.set(null);
     });
 </script>

@@ -52,7 +52,7 @@
         }
     }
     /** reactively update `finished` and `task_status` when the props item` changes */
-    run(() => {
+    $effect(() => {
         updateItemStatus(item);
     });
 </script>

@@ -50,8 +50,8 @@
     let visibleItems = $derived(items.slice(0, visibleCount));
     let hasMore = $derived(visibleCount < items.length);
 
-    // Reset when items change
-    run(() => {
+    // Reset visibleCount when items change
+    $effect(() => {
         items, visibleCount = PAGE_SIZE
     });
 

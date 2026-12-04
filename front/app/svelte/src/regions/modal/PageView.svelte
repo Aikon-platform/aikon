@@ -52,7 +52,7 @@
         canvasOffset += delta;
     };
     // reset canvas offset when item changes
-    run(() => {
+    $effect(() => {
         if (item.id !== previousItemId) {
             canvasOffset = 0;
             maxPage = null;

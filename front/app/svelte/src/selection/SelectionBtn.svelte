@@ -1,25 +1,35 @@
 <script>
+    import { run } from 'svelte/legacy';
+
     import { appLang } from "../constants";
-    import { openModal } from "../utils";
-    export let selectionLength = 0;
+    import { openModal } from "../utils.svelte";
+    /**
+     * @typedef {Object} Props
+     * @property {number} [selectionLength]
+     */
 
-    let previousLength = selectionLength;
-    $: if (selectionLength !== previousLength) {
-        const isIncreasing = selectionLength > previousLength;
-        previousLength = selectionLength;
+    /** @type {Props} */
+    let { selectionLength = 0 } = $props();
 
-        const button = document.getElementById("btn-content");
-        if (button) {
-            button.animate([
-                { transform: isIncreasing ? "translateY(-7px)" : "translateX(-5px)" },
-                { transform: isIncreasing ? "translateY(7px)" : "translateX(5px)" },
-                { transform: "translate(0)" }
-            ], {
-                duration: 300,
-                easing: "cubic-bezier(0.65, 0, 0.35, 1)"
-            });
+    let previousLength = $state(selectionLength);
+    $effect.pre(() => {
+        if (selectionLength !== previousLength) {
+            const isIncreasing = selectionLength > previousLength;
+            previousLength = selectionLength;
+
+            const button = document.getElementById("btn-content");
+            if (button) {
+                button.animate([
+                    { transform: isIncreasing ? "translateY(-7px)" : "translateX(-5px)" },
+                    { transform: isIncreasing ? "translateY(7px)" : "translateX(5px)" },
+                    { transform: "translate(0)" }
+                ], {
+                    duration: 300,
+                    easing: "cubic-bezier(0.65, 0, 0.35, 1)"
+                });
+            }
         }
-    }
+    });
 </script>
 
 <div class="set-container">

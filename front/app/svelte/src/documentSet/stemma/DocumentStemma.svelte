@@ -60,7 +60,7 @@
         mounted = true;
     });
 
-    run(() => {
+    $effect.pre(() => {
         if (mounted && width && height && nodes.length) {
             interaction.positionCenter(nodes, { nodeWidth: NODE_W, nodeHeight: NODE_H });
         }

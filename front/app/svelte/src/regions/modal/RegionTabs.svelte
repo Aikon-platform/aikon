@@ -49,13 +49,14 @@
 
     let regionItem = $derived(new RegionItem(item));
     let img = $derived(regionItem.fullImg);
-    run(() => {
-        img, compared = null;
+    $effect(() => {
+        img;
+        compared = null;
     });
     let active = $derived(compared ?? comparison);
     let pair = $derived(active && { qImg: active.qImg ?? img, sImg: active.sImg });
     let visibleTabs = $derived(allTabs.filter(({ id }) => tabs.includes(id) && (id !== "similarity" || pair)));
-    run(() => {
+    $effect(() => {
         if (activeTab === "similarity" && !pair) activeTab = "region";
     });
 </script>
