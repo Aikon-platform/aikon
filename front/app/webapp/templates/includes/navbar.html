@@ -104,6 +104,7 @@
     </div>
 </nav>
 
+{% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
    const burgers = document.querySelectorAll('.navbar-burger');
@@ -118,3 +119,4 @@ document.addEventListener('DOMContentLoaded', () => {
    });
 });
 </script>
+{% endblock %}
