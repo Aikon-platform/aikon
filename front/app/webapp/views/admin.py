@@ -295,6 +295,7 @@ class TreatmentCreate(AbstractRecordCreate):
         kwargs["region_set"] = self.request.GET.get("region_set")
         kwargs["task_type"] = self.request.GET.get("task_type")
         kwargs["notify_email"] = self.request.GET.get("notify_email")
+        kwargs["prefill"] = self.request.GET
 
         return kwargs
 

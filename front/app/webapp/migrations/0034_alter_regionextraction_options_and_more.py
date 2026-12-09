@@ -141,6 +141,17 @@ class Migration(migrations.Migration):
                 verbose_name="Region set",
             ),
         ),
+        migrations.AddField(
+            model_name="documentset",
+            name="duplicate_of",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="duplicates",
+                to="webapp.documentset",
+            ),
+        ),
         migrations.DeleteModel(
             name="Region",
         ),

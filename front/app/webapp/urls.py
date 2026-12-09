@@ -160,6 +160,11 @@ urlpatterns = [
         cancel_treatment,
         name="cancel-treatment",
     ),
+    path(
+        f"{APP_NAME}/treatment/<str:treatment_id>/relaunch",
+        relaunch_treatment,
+        name="relaunch-treatment",
+    ),
 ]
 
 # DELETE VIEWS
@@ -263,6 +268,11 @@ urlpatterns += [
         f"document-set/<int:dsid>/edit",
         save_document_set,
         name="change-document-set",
+    ),
+    path(
+        "document-set/<int:dsid>/duplicate",
+        duplicate_document_set,
+        name="duplicate-document-set",
     ),
     path(
         f"document-set/<int:dsid>/info",

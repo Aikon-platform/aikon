@@ -1,6 +1,8 @@
 <script>
     import Item from "./Item.svelte";
     import {appLang, appName} from "../constants.js";
+    import { showMessage } from "../utils";
+    import { csrfToken } from "../constants.js";
 
     export let item;
     export let recordsStore;
@@ -24,6 +26,28 @@
         if (status === "SUCCESS") return "is-success";
         return "is-dark";
     }
+
+    /**
+     *  TODO: add notifications (error/success) + load/unload from selection buttons broken
+     */
+    /**
+     * @param {int} dsId - the docset's ID
+     */
+    async function duplicateDocSet(dsId) {
+        console.log("duplicateDocSet", dsId);
+        const r = await fetch(`${window.location.origin}/document-set/${dsId}/duplicate`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+            body: ""
+        })
+        if (!r.ok) {
+            console.error(r);
+        } else {
+            // redirect to reload page
+            window.location.href = window.location.href;
+        }
+    }
+
 
     import {getColNb} from "../utils.js";
 
@@ -60,6 +84,11 @@
                 {/if}
             </button>
         {/if}
+        <button on:click={() => duplicateDocSet(item.id)} class="button">
+            <span class="iconify mr-1" data-icon="mdi:content-copy"></span>
+            { appLang==="en" ? "Duplicate" : "Dupliquer" }
+        </button>
+
 
         <div class="dropdown is-hoverable">
             <div class="dropdown-trigger">
