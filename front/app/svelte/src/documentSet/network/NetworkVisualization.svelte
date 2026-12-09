@@ -1,5 +1,5 @@
 <script>
-    import { onDestroy } from "svelte";
+    import { onMount, onDestroy, untrack } from "svelte";
     import { createCanvas } from "./network-canvas.js";
     import { createSvg } from "./network-svg.js";
     import { appLang } from "../../constants.js";
@@ -26,9 +26,7 @@
     let selectionMode = $state(false);
     const render_threshold = 500;
 
-
-
-
+    // init a network visualization
     function renderVisualization() {
         if (networkInstance) {
             networkInstance.destroy();
@@ -50,7 +48,9 @@
         );
 
         selectionMode = type === "img";
-        if (selectionMode) {
+        // networkInstance.isSelectionMode is read to sync the state of `selectionMode`
+        // with `(createSvg()||createCanvas()).selectionManager.selectionMode`.
+        if (selectionMode && !networkInstance.isSelectionMode()) {
             networkInstance.toggleSelectionMode();
         }
     }
@@ -61,9 +61,6 @@
         }
     }
 
-    onDestroy(() => {
-        networkInstance?.destroy();
-    });
     let networkData = $derived(type === "img" ? imageNetwork : documentNetwork);
     let tableData = $derived(!$selectedNodes.length
         ? { matches: [], columns: [] }
@@ -74,9 +71,18 @@
                 docIds: new Set($selectedNodes.map(n => n.digit)),
                 imageIds: new Set($selectedNodes.map(n => n.id)),
             }));
-   $effect(() => {
-       if ($networkData && container) renderVisualization();
-   });
+
+
+    // load the visualisation on mount, update it when `type` changes.
+    $effect.pre(() => {
+        if (!$networkData || !container) return;
+        // avoid recursively triggering $effect.pre: state accessed in untrack will not be tracked.
+        untrack(() => renderVisualization() );
+    });
+
+    onDestroy(() => {
+        networkInstance?.destroy();
+    });
 </script>
 
 <div>
@@ -98,7 +104,6 @@
                          svgExport={$networkData?.nodes.length < render_threshold}/>
         {/if}
     </div>
-
 
     <div bind:this={container} id="{type}-network" class="visualization-container"></div>
 
