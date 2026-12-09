@@ -30,6 +30,7 @@ from app.webapp.forms import *
 from app.webapp.forms.treatment import TreatmentForm
 
 from app.config.settings import APP_LANG
+from webapp.utils.iiif import parse_ref
 
 
 ##########################################################
@@ -443,6 +444,7 @@ class DocumentSetView(AbstractRecordView):
     #
     #     return context
 
+
 class RegionSetList(AbstractRecordList):
     model = RegionSet
 
@@ -452,6 +454,7 @@ class RegionSetList(AbstractRecordList):
 
         return context
 
+
 class RegionSetView(AbstractRecordView):
     # TODO RegionSet
     model = RegionSet
@@ -459,3 +462,14 @@ class RegionSetView(AbstractRecordView):
     fields = []
 
 
+class RegionView(LoginRequiredMixin, TemplateView):
+    # f"{APP_NAME}/region/<img_ref>/"
+    template_name = "webapp/region.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        img_ref = self.kwargs["img_ref"]
+        wit = get_object_or_404(Witness, pk=parse_ref(img_ref)["wit"][1])
+        context["img_ref"] = img_ref
+        context["view_title"] = f"{wit}"
+        return context

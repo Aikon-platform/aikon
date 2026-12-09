@@ -66,6 +66,11 @@ class RegionExtraction(AbstractSearchableModel):
             return digit.get_witness()
         return None
 
+    def get_witness_id(self):
+        if digit := self.digitization:
+            return digit.get_witness().id
+        return None
+
     def img_nb(self):
         return self.get_digit().img_nb() or 0
 

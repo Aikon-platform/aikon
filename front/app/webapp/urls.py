@@ -239,13 +239,16 @@ urlpatterns += [
         DocumentSetView.as_view(),
         name="document_set_view",
     ),
-    path(
-        f"{APP_NAME}/region-set/", RegionSetList.as_view(), name="region_set_list"
-    ),
+    path(f"{APP_NAME}/region-set/", RegionSetList.as_view(), name="region_set_list"),
     path(
         f"{APP_NAME}/region-set/<str:id>",
         RegionSetView.as_view(),
         name="region_set_view",
+    ),
+    re_path(
+        rf"^{APP_NAME}/region/(?P<img_ref>wit\d+_[a-z]{{3}}\d+_\d+_\d+,\d+,\d+,\d+)/$",
+        RegionView.as_view(),
+        name="region_view",
     ),
 ]
 
