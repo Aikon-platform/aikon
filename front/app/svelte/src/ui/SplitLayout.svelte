@@ -8,25 +8,25 @@
     const MIN_HEIGHT = 100;
     let container;
     let resizeObserver;
-    let hRatio = 0.5;  // horizontal
-    let vRatio = 0.5;  // vertical
-    let dragging = null; // 'h' | 'v' | null
     let containerWidth = 0;
     let rightPanelHeight = 0;
     let leftPanelHeight = 0;
     let rightPanel;
     let leftPanel;
-
-    let leftWidth = $state(Math.max(MIN_WIDTH, containerWidth * hRatio - 4));
-    let rightWidth = $state(Math.max(MIN_WIDTH, containerWidth * (1 - hRatio) - 4));
+    let dragging = null; // 'h' | 'v' | null
+    let hRatio = $state(0.5);  // horizontal
+    let vRatio = $state(0.5);  // vertical
 
     let hasBottomLeft = $derived(!!(bottomLeftTitle || bottomLeftScroll));
     let hasBottomRight = $derived(!!(bottomRightTitle || bottomRightScroll));
 
-    let rightTopHeight = $state(Math.max(MIN_HEIGHT, rightPanelHeight * vRatio - 4));
-    let rightBottomHeight = $state(Math.max(MIN_HEIGHT, rightPanelHeight * (1 - vRatio) - 4));
-    let leftTopHeight = $state(Math.max(MIN_HEIGHT, leftPanelHeight * vRatio - 4));
-    let leftBottomHeight = $state(Math.max(MIN_HEIGHT, leftPanelHeight * (1 - vRatio) - 4));
+    let leftWidth = $derived(Math.max(MIN_WIDTH, containerWidth * hRatio - 4));
+    let rightWidth = $derived(Math.max(MIN_WIDTH, containerWidth * (1 - hRatio) - 4));
+
+    let rightTopHeight = $derived(Math.max(MIN_HEIGHT, rightPanelHeight * vRatio - 4));
+    let rightBottomHeight = $derived(Math.max(MIN_HEIGHT, rightPanelHeight * (1 - vRatio) - 4));
+    let leftTopHeight = $derived(Math.max(MIN_HEIGHT, leftPanelHeight * vRatio - 4));
+    let leftBottomHeight = $derived(Math.max(MIN_HEIGHT, leftPanelHeight * (1 - vRatio) - 4));
 
     function startDrag(axis) {
         return (e) => {
@@ -49,6 +49,7 @@
             const rect = panel.getBoundingClientRect();
             vRatio = Math.max(0.2, Math.min(0.8, (clientY - rect.top) / rect.height));
         }
+        console.log("RATIOED", hRatio, vRatio);
     }
 
     function stopDrag() {
