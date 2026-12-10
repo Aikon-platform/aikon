@@ -21,4 +21,8 @@ class Migration(migrations.Migration):
                 null=True,
             ),
         ),
+        migrations.RemoveIndex(
+            model_name="regionpair",
+            name="webapp_regi_img_1_55f282_idx",
+        ),
     ]
