@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:26
+FROM node:26.15
 
 # aiiinotate port
 ARG PORT

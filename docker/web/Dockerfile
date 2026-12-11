@@ -1,9 +1,10 @@
 # 1st build: compile svelte files
-FROM node:26 AS svelte_build
+FROM node:26.15 AS svelte_build
 
 WORKDIR /app
 COPY app .
 WORKDIR /app/svelte/
+
 RUN npm install --omit=dev
 RUN npm run build
 
