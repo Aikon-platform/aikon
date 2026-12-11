@@ -10,37 +10,51 @@
 
     ///////////////////////////////////////////
 
-    /** @type {String} */
-    export let toggleLabel;
-    /** @type {Boolean} default value */
-    export let start = false;
-    /** @type {Boolean} button-like styling */
-    export let buttonDisplay = false;
+
+
+
+    /**
+     * @typedef {Object} Props
+     * @property {String} toggleLabel
+     * @property {Boolean} [start]
+     * @property {Boolean} [buttonDisplay]
+     */
+
+    /** @type {Props} */
+    let { toggleLabel, start = false, buttonDisplay = false } = $props();
 
     const htmlId = `input-toggle-${window.crypto.randomUUID()}`;
-    const dispatch = createEventDispatcher(resetInputCheckbox);
+    const dispatch = createEventDispatcher();
 
-    const resetTriggerContext = getContext("resetTrigger") || undefined;
-    resetTriggerContext?.subscribe(resetInputCheckbox);
+    const resetTriggerContext = getContext("resetTrigger");
+    const unsub = resetTriggerContext?.subscribe(resetInputCheckbox);
+    $effect(() => () => unsub?.());
 
-    let isChecked = start;
-    $: dispatch("updateChecked", isChecked);
+    let isChecked = $state(start);
 
-    ///////////////////////////////////////////
-
-    const toggleOnClick = () => isChecked = !isChecked;
+    // update state and dispatch new value
+    function setChecked(value) {
+        isChecked = value;
+        dispatch("updateChecked", isChecked);
+    };
 
     function resetInputCheckbox() {
-        isChecked = start;
+        setChecked(start);
     }
+
+    const toggleOnClick = (e) => {
+        e.preventDefault;
+        setChecked(!isChecked);
+    }
+
 </script>
 
-<button id={htmlId} name={htmlId} aria-label={toggleLabel} on:click|preventDefault={toggleOnClick}
+<button id={htmlId} name={htmlId} aria-label={toggleLabel} onclick={(e) => toggleOnClick(e)}
         class="input-checkbox-wrapper is-ghost is-flex is-align-items-center is-justify-content-center p-2 pl-3 pr-3"
         class:is-checked={isChecked} class:is-clickable={buttonDisplay} class:button={buttonDisplay}>
     <span class="switch mr-2">
         <span class="switch-control">
-            <span class="switch-spot"/>
+            <span class="switch-spot"></span>
         </span>
     </span>
     <span class="label">{toggleLabel}</span>

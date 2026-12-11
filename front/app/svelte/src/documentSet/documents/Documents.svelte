@@ -1,3 +1,5 @@
+<!-- @migration-task-ok Error while migrating Svelte code: can't migrate `$: digitsOf = [...$documentNodes].reduce((m, [id, d]) => (push(m, witOf(d), id), m), new Map());` to `$derived` because there's a variable named derived.
+     Rename the variable and try again or migrate by hand. -->
 <script>
     import {onDestroy} from "svelte";
     import {writable, derived} from "svelte/store";
@@ -11,10 +13,10 @@
     import HistogramFilter from "./HistogramFilter.svelte";
     import DocumentPairs from "./DocumentPairs.svelte";
     import {pairCats} from "../documentSetStore.js";
-    import {i18n, sendTo, shorten, showMessage, syncStoreWithURL} from "../../utils.js";
+    import {i18n, sendTo, shorten, showMessage, syncStoreWithURL} from "../../utils.svelte.js";
     import {appName, isSuperuser} from "../../constants.js";
 
-    export let documentSetStore;
+    let { documentSetStore } = $props();
     const {documentNodes, imageNodes, visiblePairs, allPairs, pairsOfDocuments, selectedDocuments, docSetNumber, removeImages} = documentSetStore;
 
     const MAX = 5;
@@ -49,11 +51,20 @@
     const view = writable("images");
     onDestroy(view.subscribe(syncStoreWithURL(view, "docView", "string", "images")));
 
+    // NOTE: selected is kept as a `writable` store instead of a Svelte 5 construct because
+    // `RegionCard` excepts `selectionStore` to be an actual store, not a `$state` or reactive object.
     const selected = writable(new Set());
     const localSelection = {
-        toggle: item => selected.update(s => (s.delete(item.id) || s.add(item.id), s)),
-        isSelected: derived(selected, $s => item => $s.has(item.id)),
+        toggle: (item) => selected.update((s) => {
+            if (s.has(item.id)) s.delete(item.id);
+            else s.add(item.id);
+            return s;
+        }),
+        clear: () => selected.set(new Set()),
+        isSelected: derived(selected, ($s) => (item) => $s.has(item.id)),
     };
+    // remove values in `selected`, by reassigning to keep the store reactive.
+    const clearSelected = () => selected.set(new Set());
 
     const toggle = (set, v) => (set.delete(v) || set.add(v), set);
     const link = (m, a, b, digit) => (m.get(a) ?? m.set(a, new Map()).get(a)).set(b, digit);
@@ -61,7 +72,7 @@
     const label = n => n === MAX ? `${MAX}+` : n;
     const dot = color => `<i class="fa-solid fa-circle" style="color: ${color}"></i>`;
 
-    let witId, buckets = new Set(), hidden = new Set(), cats = new Set(), scoreFilter = false, modalOpen = false, modalIndex = 0;
+    let witId = $state(), buckets = $state(new Set()), hidden = $state(new Set()), cats = $state(new Set()), scoreFilter = $state(false), modalOpen = $state(false), modalIndex = $state(0);
     const reset = () => {
         buckets = new Set();
         hidden = new Set();
@@ -72,39 +83,43 @@
     const push = (m, k, v) => (m.get(k) ?? m.set(k, []).get(k)).push(v);
 
     const witOf = d => d.witness_id ?? +d.images[0]?.ref.match(/^wit(\d+)/)?.[1];
-    $: digitsOf = [...$documentNodes].reduce((m, [id, d]) => (push(m, witOf(d), id), m), new Map());
-    $: witOfDigit = new Map([...$documentNodes].map(([id, d]) => [id, witOf(d)]));
-    $: witnesses = [...digitsOf]
+    let digitsOf = $derived([...$documentNodes].reduce((m, [id, d]) => (push(m, witOf(d), id), m), new Map()));
+    let witOfDigit = $derived(new Map([...$documentNodes].map(([id, d]) => [id, witOf(d)])));
+    let witnesses = $derived([...digitsOf]
         .map(([id, digits]) => [id, digits.filter(d => $selectedDocuments.has(d))])
         .filter(([, digits]) => digits.length)
         .map(([id, [digit]]) => {
             const {title, color} = $documentNodes.get(digit);
             return {id, witness_id: id, title, color};
-        });
-    $: witId = witnesses.some(w => w.id === witId) ? witId : witnesses[0]?.id;
-    $: witId, reset(), selected.set(new Set());
+        }));
+    $effect(() => {
+        witId = witnesses.some(w => w.id === witId) ? witId : witnesses[0]?.id;
+    });
+    $effect(() => {
+        witId, reset(), clearSelected();
+    });
 
-    $: pairs = scoreFilter ? $visiblePairs : ($allPairs, pairsOfDocuments($selectedDocuments));
-    $: availableCats = CATS.filter(c => $docSetNumber.categories[c]);
-    $: digits = new Set((digitsOf.get(witId) ?? []).filter(d => $selectedDocuments.has(d)));
+    let pairs = $derived(scoreFilter ? $visiblePairs : ($allPairs, pairsOfDocuments($selectedDocuments)));
+    let availableCats = $derived(CATS.filter(c => $docSetNumber.categories[c]));
+    let digits = $derived(new Set((digitsOf.get(witId) ?? []).filter(d => $selectedDocuments.has(d))));
 
-    $: matches = pairs.reduce((m, p) => (link(m, p.id_1, p.id_2, p.digit_2), link(m, p.id_2, p.id_1, p.digit_1), m), new Map());
-    $: catImgs = new Set(pairs.filter(p => pairCats(p).some(c => cats.has(c))).flatMap(p => [p.id_1, p.id_2]));
-    $: base = [...digits]
+    let matches = $derived(pairs.reduce((m, p) => (link(m, p.id_1, p.id_2, p.digit_2), link(m, p.id_2, p.id_1, p.digit_1), m), new Map()));
+    let catImgs = $derived(new Set(pairs.filter(p => pairCats(p).some(c => cats.has(c))).flatMap(p => [p.id_1, p.id_2])));
+    let base = $derived([...digits]
         .flatMap(d => $documentNodes.get(d)?.images ?? [])
-        .map(img => ({img, wits: [...(matches.get(img.id) ?? [])].map(([, d]) => witOfDigit.get(d))}));
-    $: rows = base
+        .map(img => ({img, wits: [...(matches.get(img.id) ?? [])].map(([, d]) => witOfDigit.get(d))})));
+    let rows = $derived(base
         .map(r => ({...r, n: r.wits.filter(w => !hidden.has(w)).length, inCat: !cats.size || catImgs.has(r.img.id)}))
-        .filter(r => !hidden.size || r.n);
-    $: bars = rows.reduce((b, r) => (b[bucket(r.n)].total++, b[bucket(r.n)].part += r.inCat, b),
+        .filter(r => !hidden.size || r.n));
+    let bars = $derived(rows.reduce((b, r) => (b[bucket(r.n)].total++, b[bucket(r.n)].part += r.inCat, b),
         Array.from({length: MAX + 1}, (_, i) => ({key: i, total: 0, part: 0, label: label(i)})))
-        .map(b => ({...b, title: barTitle(b.total, b.part, b.key)}));
-    $: matchedWits = witnesses.filter(w => base.some(r => r.wits.includes(w.id)));
-    $: shown = rows.filter(r => r.inCat && (!buckets.size || buckets.has(bucket(r.n))));
+        .map(b => ({...b, title: barTitle(b.total, b.part, b.key)})));
+    let matchedWits = $derived(witnesses.filter(w => base.some(r => r.wits.includes(w.id))));
+    let shown = $derived(rows.filter(r => r.inCat && (!buckets.size || buckets.has(bucket(r.n)))));
 
-    $: pairCounts = pairs
+    let pairCounts = $derived(pairs
         .filter(p => digits.has(p.digit_1) || digits.has(p.digit_2))
-        .reduce((c, p) => (pairCats(p).forEach(k => c[k] = (c[k] ?? 0) + 1), c), {});
+        .reduce((c, p) => (pairCats(p).forEach(k => c[k] = (c[k] ?? 0) + 1), c), {}));
 
     async function deletePairs() {
         const ids = [...$selected];
@@ -112,8 +127,9 @@
         if (!ids.length || !await showMessage(`${ids.length} ${i18n("confirmDelete", t)}`, i18n("confirm"), true, images)) return;
         if (!await sendTo(`${appName}/similarity/delete-matches`, {q_imgs: ids})) return;
         removeImages(ids);
-        selected.set(new Set());
+        clearSelected();
     }
+
 </script>
 
 <div class="level mb-4">
@@ -121,11 +137,15 @@
         <div class="level-item buttons mb-0">
             {#each ["images", "pairs"] as v}
                 <button class="button is-small is-flex-grow-1" class:is-link={$view === v} class:is-contrasted={$view !== v}
-                        on:click={() => view.set(v)}>{i18n(v, t)}</button>
+                        onclick={() => view.set(v)}>{i18n(v, t)}</button>
             {/each}
         </div>
         <div class="level-item">
-            <InputToggle start={scoreFilter} buttonDisplay={true} toggleLabel={i18n("scoreFilter", t)} on:updateChecked={e => scoreFilter = e.detail}/>
+            <InputToggle start={scoreFilter}
+                buttonDisplay={true}
+                toggleLabel={i18n("scoreFilter", t)}
+                on:updateChecked={e => scoreFilter = e.detail}
+            />
         </div>
     </div>
 </div>
@@ -151,7 +171,7 @@
             {#if isSuperuser}
                 <span title={i18n($selected.size ? "deletePairs" : "selectToDelete", t)}>
                     <button class="button is-small tag is-danger is-center mx-4 m-0 has-text-light"
-                            disabled={!$selected.size} on:click={deletePairs}>
+                            disabled={!$selected.size} onclick={deletePairs}>
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
                             <path fill="currentColor" d="M135.2 17.7L128 32 32 32C14.3 32 0 46.3 0 64S14.3 96 32 96l384 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-96 0-7.2-14.3C307.4 6.8 296.3 0 284.2 0L163.8 0c-12.1 0-23.2 6.8-28.6 17.7zM416 128L32 128 53.2 467c1.6 25.3 22.6 45 47.9 45l245.8 0c25.3 0 46.3-19.7 47.9-45L416 128z"/>
                         </svg>
@@ -172,8 +192,10 @@
 </div>
 
 <RegionModal items={shown.map(r => r.img)} bind:currentIndex={modalIndex} bind:open={modalOpen}>
-    <svelte:fragment let:item={currentItem}>
-        <RegionTabs item={currentItem}/>
-    </svelte:fragment>
+    {#snippet children({ item: currentItem })}
+
+            <RegionTabs item={currentItem}/>
+
+            {/snippet}
 </RegionModal>
 {/if}

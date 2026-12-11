@@ -1,29 +1,32 @@
+<!-- @migeation-task-ok -->
 <script>
     import {onDestroy, onMount} from "svelte";
+
+    let { leftTitle, leftScroll, bottomLeftTitle, bottomLeftScroll, rightTitle, rightScroll, bottomRightTitle, bottomRightScroll } = $props();
 
     const MIN_WIDTH = 250;
     const MIN_HEIGHT = 100;
     let container;
     let resizeObserver;
-    let hRatio = 0.5;  // horizontal
-    let vRatio = 0.5;  // vertical
-    let dragging = null; // 'h' | 'v' | null
     let containerWidth = 0;
     let rightPanelHeight = 0;
     let leftPanelHeight = 0;
     let rightPanel;
     let leftPanel;
+    let dragging = null; // 'h' | 'v' | null
+    let hRatio = $state(0.5);  // horizontal
+    let vRatio = $state(0.5);  // vertical
 
-    $: leftWidth = Math.max(MIN_WIDTH, containerWidth * hRatio - 4);
-    $: rightWidth = Math.max(MIN_WIDTH, containerWidth * (1 - hRatio) - 4);
+    let hasBottomLeft = $derived(!!(bottomLeftTitle || bottomLeftScroll));
+    let hasBottomRight = $derived(!!(bottomRightTitle || bottomRightScroll));
 
-    $: hasBottomLeft = $$slots["bottom-left-title"] || $$slots["bottom-left-scroll"];
-    $: hasBottomRight = $$slots["bottom-right-title"] || $$slots["bottom-right-scroll"];
+    let leftWidth = $derived(Math.max(MIN_WIDTH, containerWidth * hRatio - 4));
+    let rightWidth = $derived(Math.max(MIN_WIDTH, containerWidth * (1 - hRatio) - 4));
 
-    $: rightTopHeight = Math.max(MIN_HEIGHT, rightPanelHeight * vRatio - 4);
-    $: rightBottomHeight = Math.max(MIN_HEIGHT, rightPanelHeight * (1 - vRatio) - 4);
-    $: leftTopHeight = Math.max(MIN_HEIGHT, leftPanelHeight * vRatio - 4);
-    $: leftBottomHeight = Math.max(MIN_HEIGHT, leftPanelHeight * (1 - vRatio) - 4);
+    let rightTopHeight = $derived(Math.max(MIN_HEIGHT, rightPanelHeight * vRatio - 4));
+    let rightBottomHeight = $derived(Math.max(MIN_HEIGHT, rightPanelHeight * (1 - vRatio) - 4));
+    let leftTopHeight = $derived(Math.max(MIN_HEIGHT, leftPanelHeight * vRatio - 4));
+    let leftBottomHeight = $derived(Math.max(MIN_HEIGHT, leftPanelHeight * (1 - vRatio) - 4));
 
     function startDrag(axis) {
         return (e) => {
@@ -46,6 +49,7 @@
             const rect = panel.getBoundingClientRect();
             vRatio = Math.max(0.2, Math.min(0.8, (clientY - rect.top) / rect.height));
         }
+        console.log("RATIOED", hRatio, vRatio);
     }
 
     function stopDrag() {
@@ -105,39 +109,39 @@
     <div class="split-panel" style="width: {leftWidth}px;" use:observeLeftPanel>
          {#if hasBottomLeft}
             <div class="box panel-box mb-0" style="height: {leftTopHeight}px;">
-                <div class="mb-3"><slot name="left-title"/></div>
-                <div class="scroll-area"><slot name="left-scroll"/></div>
+                <div class="mb-3">{@render leftTitle?.()}</div>
+                <div class="scroll-area">{@render leftScroll?.()}</div>
             </div>
-            <div class="split-divider v" on:mousedown={startDrag("v")} on:touchstart={startDrag("v")} role="separator" tabindex="-1"/>
+            <div class="split-divider v" onmousedown={startDrag("v")} ontouchstart={startDrag("v")} role="separator" tabindex="-1"></div>
             <div class="box panel-box" style="height: {leftBottomHeight}px;">
-                <div class="mb-3"><slot name="bottom-left-title"/></div>
-                <div class="scroll-area"><slot name="bottom-left-scroll"/></div>
+                <div class="mb-3">{@render bottomLeftTitle?.()}</div>
+                <div class="scroll-area">{@render bottomLeftScroll?.()}</div>
             </div>
         {:else}
             <div class="box panel-box">
-                <div class="mb-3"><slot name="left-title"/></div>
-                <div class="scroll-area"><slot name="left-scroll"/></div>
+                <div class="mb-3">{@render leftTitle?.()}</div>
+                <div class="scroll-area">{@render leftScroll?.()}</div>
             </div>
         {/if}
     </div>
 
-    <div class="split-divider h" on:mousedown={startDrag("h")} on:touchstart={startDrag("h")} role="separator" tabindex="-1"/>
+    <div class="split-divider h" onmousedown={startDrag("h")} ontouchstart={startDrag("h")} role="separator" tabindex="-1"></div>
 
     <div class="split-panel" style="width: {rightWidth}px;" use:observeRightPanel>
         {#if hasBottomRight}
             <div class="box panel-box mb-0" style="height: {rightTopHeight}px;">
-                <div class="mb-3"><slot name="right-title"/></div>
-                <div class="scroll-area"><slot name="right-scroll"/></div>
+                <div class="mb-3">{@render rightTitle?.()}</div>
+                <div class="scroll-area">{@render rightScroll?.()}</div>
             </div>
-            <div class="split-divider v" on:mousedown={startDrag("v")} on:touchstart={startDrag("v")} role="separator" tabindex="-1"/>
+            <div class="split-divider v" onmousedown={startDrag("v")} ontouchstart={startDrag("v")} role="separator" tabindex="-1"></div>
             <div class="box panel-box" style="height: {rightBottomHeight}px;">
-                <div class="mb-3"><slot name="bottom-right-title"/></div>
-                <div class="scroll-area"><slot name="bottom-right-scroll"/></div>
+                <div class="mb-3">{@render bottomRightTitle?.()}</div>
+                <div class="scroll-area">{@render bottomRightScroll?.()}</div>
             </div>
         {:else}
             <div class="box panel-box">
-                <div class="mb-3"><slot name="right-title"/></div>
-                <div class="scroll-area"><slot name="right-scroll"/></div>
+                <div class="mb-3">{@render rightTitle?.()}</div>
+                <div class="scroll-area">{@render rightScroll?.()}</div>
             </div>
         {/if}
     </div>
