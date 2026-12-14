@@ -10,6 +10,43 @@ const t = {
 
 const clusterIdOf = (members) => JSON.stringify(members.slice().sort());
 
+/** groups image ids linked by pairs, returns arrays of image ids */
+export function connectedComponents(pairs) {
+    const parent = new Map();
+
+    const find = (img) => {
+        if (!parent.has(img)) {
+            parent.set(img, img);
+            return img;
+        }
+        if (parent.get(img) !== img) {
+            parent.set(img, find(parent.get(img)));
+        }
+        return parent.get(img);
+    };
+
+    const union = (a, b) => {
+        const rootA = find(a);
+        const rootB = find(b);
+        if (rootA !== rootB) {
+            parent.set(rootB, rootA);
+        }
+    };
+
+    pairs.forEach(p => union(p.id_1, p.id_2));
+
+    const clusterMap = new Map();
+    parent.forEach((_, imgId) => {
+        const root = find(imgId);
+        if (!clusterMap.has(root)) {
+            clusterMap.set(root, []);
+        }
+        clusterMap.get(root).push(imgId);
+    });
+
+    return Array.from(clusterMap.values());
+}
+
 export function createClusterStore(documentSetStore, clusterSelection) {
     const pageLength = 10;
     const currentPage = writable(1);
@@ -24,44 +61,8 @@ export function createClusterStore(documentSetStore, clusterSelection) {
 
     function findClusters(pairs, cat) {
         if (pairs.length === 0) return [];
-        const parent = new Map();
 
-        const find = (img) => {
-            if (!parent.has(img)) {
-                parent.set(img, img);
-                return img;
-            }
-            if (parent.get(img) !== img) {
-                parent.set(img, find(parent.get(img)));
-            }
-            return parent.get(img);
-        };
-
-        const union = (a, b) => {
-            const rootA = find(a);
-            const rootB = find(b);
-            if (rootA !== rootB) {
-                parent.set(rootB, rootA);
-            }
-        };
-
-        const imageIds = new Set();
-        pairs.forEach(p => {
-            union(p.id_1, p.id_2)
-            imageIds.add(p.id_1);
-            imageIds.add(p.id_2);
-        });
-
-        const clusterMap = new Map();
-        imageIds.forEach(imgId => {
-            const root = find(imgId);
-            if (!clusterMap.has(root)) {
-                clusterMap.set(root, []);
-            }
-            clusterMap.get(root).push(imgId);
-        });
-
-        return Array.from(clusterMap.values())
+        return connectedComponents(pairs)
             .filter(members => members.length > 1)
             .map(members => ({
                 id: clusterIdOf(members),
