@@ -28,7 +28,7 @@ alias rlog="docker logs aikon-redis-1"
 alias web="docker exec -it aikon-web-1 bash"
 alias manage="docker exec -it aikon-web-1 /home/aikon/.venv/bin/python /home/aikon/app/manage.py"
 alias dbshell="django dbshell"
-alias psql="docker exec -it aikon-db-1 psql -U admin docker_vhs"
+alias psql="docker exec -it aikon-db-1 psql -U admin aikon_admin"
 ```
 
 ## Update
