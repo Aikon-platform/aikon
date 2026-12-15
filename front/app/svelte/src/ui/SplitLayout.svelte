@@ -74,7 +74,6 @@
                 Math.min(0.8, (clientY - rect.top) / rect.height),
             );
         }
-        console.log("RATIOED", hRatio, vRatio);
     }
 
     function stopDrag() {
@@ -129,10 +128,20 @@
     }
 </script>
 
+<!-- <ul>
+    <li>container width: <strong>{containerWidth}</strong></li>
+    <li>left panel height: <strong>{leftPanelHeight}</strong></li>
+    <li>right panel height: <strong>{rightPanelHeight}</strong></li>
+    <li>left width: <strong>{leftWidth}</strong></li>
+    <li>right width: <strong>{rightWidth}</strong></li>
+    <li>left top height: <strong>{leftTopHeight}</strong></li>
+    <li>left bottom height: <strong>{leftBottomHeight}</strong></li>
+    <li>right top height: <strong>{rightTopHeight}</strong></li>
+    <li>right bottom height: <strong>{rightBottomHeight}</strong></li>
+</ul> -->
 <div
     class="split-container"
     bind:this={container}
-    style="background-color: papayawhip"
 >
     <div class="split-panel" style="width: {leftWidth}px;" use:observeLeftPanel>
         {#if hasBottomLeft}
