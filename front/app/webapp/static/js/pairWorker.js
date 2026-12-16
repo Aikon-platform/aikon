@@ -1,251 +1,256 @@
 /**
  * Web Worker for incremental pair processing.
- * Receives batches via postMessage and builds indexes incrementally.
+ * Fetches the gzipped NDJSON batch stream and builds indexes incrementally.
  */
 
-const IMG_REGEX = /^(.+)_(\d+)_([\d,]+)\.jpg$/;
+const IMG_REGEX = /^(wit\d+_[a-z]{3}(\d+)_(\d+))(?:_([\d,]+))?\.jpg$/;
 // const weights = { 1: 1.0, 2: 0.5, 3: 0.125, 4: -1.0, 5: 0.125 };
 const weights = { 0: 1, 1: 1, 2: 1.5, 3: 1.25, 4: -1.0, 5: 1.25 };
-const getDigitId = img => parseInt(img.match(/_(?:man|img|pdf)(\d+)/)?.[1]);
+const COLS = { id1: Uint32Array, id2: Uint32Array, score: Float32Array, cat: Uint8Array, um: Uint8Array, st: Uint8Array };
+const NO_RANK = 65535;
+// similarity_type => priority when several rows describe the same pair of images (manual, auto, propagated, remapped)
+const TYPE_RANK = { 2: 0, 1: 1, 3: 2, 4: 3 };
+const STRIDE = 6;
+const pairKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
 
 let state = null;
 
-self.onmessage = (e) => {
-    const { type, pairs, isLast } = e.data;
+self.onmessage = async ({ data: { url } }) => {
+    state = createState();
+    try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
 
-    switch (type) {
-        case 'init':
-            state = createState();
-            break;
-
-        case 'batch':
-            if (!state) state = createState();
-            processBatch(pairs);
-            if (isLast) finalize();
-            break;
-
-        case 'done':
-            if (state) {
-                finalize();
-            } else {
-                self.postMessage({
-                    type: 'complete',
-                    allPairs: [],
-                    imageNodes: new Map(),
-                    pairIndex: { byImage: new Map(), byDocPair: new Map(), byDoc: new Map() },
-                    categories: {},
-                    stats: {
-                        pairStats: createStatsObject(true),
-                        documentStats: createStatsObject(true),
-                        imageStats: createStatsObject(true),
-                        docPairStats: createStatsObject(true)
-                    }
-                });
-            }
-            break;
-
-        default:
-            if (e.data.rawPairs) {
-                state = createState();
-                processBatch(e.data.rawPairs);
-                finalize();
-            }
+        const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = "";
+        for (let chunk; !(chunk = await reader.read()).done;) {
+            const lines = (buffer + chunk.value).split("\n");
+            buffer = lines.pop();
+            for (const line of lines) processBatch(...JSON.parse(line));
+        }
+        finalize();
+    } catch (err) {
+        self.postMessage({ type: 'error', message: err.message });
     }
 };
 
 function createState() {
     return {
-        pairs: [],
+        names: [],
+        imgs: [],
         imageMap: new Map(),
-        index: {
-            byImage: new Map(),
-            byDocPair: new Map(),
-            byDoc: new Map(),
-        },
         categories: {},
-        pStats: createStatsObject(),
-        docStats: createStatsObject(),
-        imgStats: createStatsObject(),
-        docPStats: createStatsObject(),
-        exactPairs: [],
-        manualPairs: [],
-        realScoreSum: 0,
-        realScoreCount: 0,
-        maxWeightedScore: -Infinity, // TODO check if you can do better
+        n: 0,
+        cols: Object.fromEntries(Object.entries(COLS).map(([k, T]) => [k, new T(1 << 20)])),
     };
 }
 
-function processBatch(batch) {
-    const { pairs, imageMap, index, categories, pStats, docStats, imgStats, docPStats } = state;
+function reserve(size) {
+    const { cols } = state;
+    if (size <= cols.id1.length) return;
+    const cap = Math.max(size, cols.id1.length * 2);
+    for (const k in cols) {
+        const a = new cols[k].constructor(cap);
+        a.set(cols[k]);
+        cols[k] = a;
+    }
+}
 
-    for (let i = 0; i < batch.length; i++) {
-        const p = batch[i];
-        const cat = p.category || 0;
+function processBatch(newNames, flat) {
+    const { names, imgs, categories } = state;
+    for (const name of newNames) names.push(name);
 
-        if (cat === 4) continue;
+    reserve(state.n + flat.length / STRIDE);
+    const { id1, id2, score, cat, um, st } = state.cols;
 
-        categories[cat] = (categories[cat] || 0) + 1;
+    for (let i = 0; i < flat.length; i += STRIDE) {
+        const a = flat[i], b = flat[i + 1], c = flat[i + 3], u = flat[i + 4];
+        if (c === 4) continue;
 
-        const w = weights[cat] || 0;
-        const hasScore = p.score != null;
-        const weightedScore = hasScore ? Math.max(0.01, p.score * w) : 0;
+        categories[c] = (categories[c] || 0) + 1;
+        if (u) categories[5] = (categories[5] || 0) + 1;
 
-        const digit1 = p.digit_1 ?? getDigitId(p.img_1) ?? p.regions_id_1;
-        const digit2 = p.digit_2 ?? getDigitId(p.img_2) ?? p.regions_id_2;
+        imgs[a] ??= getOrAddImage(names[a]);
+        imgs[b] ??= getOrAddImage(names[b]);
 
-        const img1 = getOrAddImage(p.img_1, digit1, imageMap, imgStats, docStats, weightedScore);
-        const img2 = getOrAddImage(p.img_2, digit2, imageMap, imgStats, docStats, weightedScore);
-
-        const processedPair = {
-            id_1: img1.id,
-            id_2: img2.id,
-            digit_1: digit1,
-            digit_2: digit2,
-            page_1: img1.canvas,
-            page_2: img2.canvas,
-            score: p.score,
-            weightedScore,
-            category: cat,
-            similarity_type: p.similarity_type,
-            rank_1: 0,
-            rank_2: 0,
-            doc_rank_1: 0,
-            doc_rank_2: 0
-        };
-
-        pairs.push(processedPair);
-        if (hasScore) {
-            state.realScoreSum += weightedScore; // could use p.score
-            state.realScoreCount++;
-            if (weightedScore > state.maxWeightedScore) state.maxWeightedScore = weightedScore;
-        } else {
-            state.manualPairs.push({ pair: processedPair, w });
-        }
-        if (cat === 1) state.exactPairs.push(processedPair);
-        updateStats(pStats, null, weightedScore);
-
-        const pairKey = p.digit_1 < p.digit_2
-            ? `${p.digit_1}-${p.digit_2}`
-            : `${p.digit_2}-${p.digit_1}`;
-
-        pushToMap(index.byDocPair, pairKey, processedPair);
-        updateStats(docPStats, pairKey, weightedScore);
-
-        pushToMap(index.byImage, img1.id, processedPair);
-        pushToMap(index.byImage, img2.id, processedPair);
-        pushToMap(index.byDoc, p.digit_1, processedPair);
-        pushToMap(index.byDoc, p.digit_2, processedPair);
+        const k = state.n++;
+        id1[k] = a;
+        id2[k] = b;
+        score[k] = flat[i + 2] ?? NaN;
+        cat[k] = c;
+        um[k] = u;
+        st[k] = flat[i + 5] ?? 1;
     }
 
-    self.postMessage({ type: 'progress', count: pairs.length });
+    self.postMessage({ type: 'progress', count: state.n });
+}
+
+/** keeps one row per pair of images (rows of a pair differ by their similarity hash): the best by similarity type, then by score */
+function dedupe() {
+    const { cols, n, names, categories } = state;
+    const { id1, id2, score, cat, um, st } = cols;
+    const rankOf = i => TYPE_RANK[st[i]] ?? 99;
+    const better = (i, j) => {
+        const r = rankOf(i) - rankOf(j);
+        return r ? r < 0 : isNaN(score[j]) ? !isNaN(score[i]) : score[i] > score[j];
+    };
+
+    const m = names.length, byImg1 = csr(m, n, emit => { for (let i = 0; i < n; i++) emit(id1[i], i); });
+    const keep = new Uint8Array(n).fill(1), seenFor = new Int32Array(m).fill(-1), bestFor = new Uint32Array(m);
+    let dups = 0;
+    for (let a = 0; a < m; a++) {
+        for (let k = byImg1.start[a]; k < byImg1.start[a + 1]; k++) {
+            const i = byImg1.idx[k], b = id2[i];
+            if (seenFor[b] !== a) {
+                seenFor[b] = a;
+                bestFor[b] = i;
+                continue;
+            }
+            if (better(i, bestFor[b])) {
+                keep[bestFor[b]] = 0;
+                bestFor[b] = i;
+            } else keep[i] = 0;
+            dups++;
+        }
+    }
+    if (!dups) return;
+
+    const all = Object.values(cols);
+    let kept = 0;
+    for (let i = 0; i < n; i++) {
+        if (keep[i]) {
+            for (const col of all) col[kept] = col[i];
+            kept++;
+            continue;
+        }
+        if (!--categories[cat[i]]) delete categories[cat[i]];
+        if (um[i] && !--categories[5]) delete categories[5];
+    }
+    state.n = kept;
 }
 
 function finalize() {
-    const { pairs, imageMap, index, categories, pStats, docStats, imgStats, docPStats } = state;
+    dedupe();
+    const { names, imgs, imageMap, categories, n } = state;
+    const { id1, id2, score, cat, um, st } = Object.fromEntries(
+        Object.entries(state.cols).map(([k, a]) => [k, a.subarray(0, n)])
+    );
+    const m = names.length;
+    const weightOf = i => weights[cat[i] || (um[i] && 5)] || 0;
 
-    const meanReal = state.realScoreCount ? state.realScoreSum / state.realScoreCount : 0;
-    for (const { pair, w } of state.manualPairs) pair.weightedScore = meanReal * w;
+    const w = new Float32Array(n);
+    let sum = 0, count = 0, max = 0;
+    for (let i = 0; i < n; i++) {
+        if (isNaN(score[i])) continue;
+        w[i] = Math.max(0.01, score[i] * weightOf(i));
+        sum += w[i];
+        count++;
+        if (w[i] > max) max = w[i];
+    }
+    const meanReal = count ? sum / count : 1;
+    const exactScore = (max || 1) * 1.25;
+    for (let i = 0; i < n; i++) {
+        if (cat[i] === 1) w[i] = exactScore;
+        else if (isNaN(score[i])) w[i] = meanReal * weightOf(i);
+    }
 
-    const exactScore = state.maxWeightedScore * 1.25;
-    for (const p of state.exactPairs) p.weightedScore = exactScore;
+    // w >= 0, so its float32 bits sort like its value: native sort of (~bits << 32 | i) gives w desc, then index asc
+    const keys = new BigUint64Array(n), kv = new Uint32Array(keys.buffer), bits = new Uint32Array(w.buffer, 0, n);
+    for (let i = 0; i < n; i++) {
+        kv[2 * i] = i;
+        kv[2 * i + 1] = ~bits[i];
+    }
+    keys.sort();
+    const order = new Uint32Array(n);
+    for (let i = 0; i < n; i++) order[i] = kv[2 * i];
 
-    pairs.sort((a, b) => b.weightedScore - a.weightedScore);
-    const rankGroups = new Map();
+    const imgDigit = Uint32Array.from({ length: m }, (_, j) => imgs[j]?.digit ?? 0);
+    const dOf = new Map(), docDigits = [];
+    const dIdx = Uint16Array.from(imgDigit, d => dOf.get(d) ?? dOf.set(d, docDigits.push(d) - 1).get(d));
+    const D = docDigits.length;
+    const docPair = i => {
+        const a = dIdx[id1[i]], b = dIdx[id2[i]];
+        return a < b ? a * D + b : b * D + a;
+    };
 
-    for (const [imgId, imgPairs] of index.byImage) {
-        imgPairs.sort((a, b) => b.weightedScore - a.weightedScore);
+    // byImage as CSR filled in score order: pairs of image j are byImage[start[j]..start[j + 1]], best first
+    const byImage = csr(m, 2 * n, emit => order.forEach(i => (emit(id1[i], i), emit(id2[i], i))));
+    const byDocPair = csr(D * D, n, emit => { for (let i = 0; i < n; i++) emit(docPair(i), i); });
 
-        for (let k = 0; k < imgPairs.length; k++) {
-            const pair = imgPairs[k];
-
-            const other = pair.id_1 === imgId ? pair.digit_2 : pair.digit_1;
-            pushToMap(rankGroups, `${imgId}|${other}`, pair);
-
-            const isSelf = pair.digit_1 === pair.digit_2;
-            const isExact = pair.category === 1
-            const rank = isSelf ? Infinity : (isExact ? 1 : k + 1);
-            if (pair.id_1 === imgId) {
-                pair.rank_1 = rank;
-            } else {
-                pair.rank_2 = rank;
-            }
+    const rank1 = new Uint16Array(n), rank2 = new Uint16Array(n);
+    for (let j = 0; j < m; j++) {
+        for (let k = byImage.start[j]; k < byImage.start[j + 1]; k++) {
+            const i = byImage.idx[k];
+            const rank = cat[i] === 1 ? 1 : imgDigit[id1[i]] === imgDigit[id2[i]] ? NO_RANK : Math.min(k - byImage.start[j] + 1, NO_RANK - 1);
+            (id1[i] === j ? rank1 : rank2)[i] = rank;
         }
     }
 
     // ranking of the pair relative to the document pair (digit_1, digit_2)
-    for (const [key, group] of rankGroups) {
-        const imgId = key.slice(0, key.lastIndexOf('|'));
-        group.sort((a, b) => b.weightedScore - a.weightedScore);
-        for (let k = 0; k < group.length; k++) {
-            const pair = group[k];
-            const rank = pair.digit_1 === pair.digit_2 ? Infinity : (pair.category === 1 ? 1 : k + 1);
-            if (pair.id_1 === imgId) {
-                pair.doc_rank_1 = rank;
-            } else {
-                pair.doc_rank_2 = rank;
-            }
-        }
-    }
+    // for (const [key, group] of rankGroups) {
+    //     const imgId = key.slice(0, key.lastIndexOf('|'));
+    //     group.sort((a, b) => b.weightedScore - a.weightedScore);
+    //     for (let k = 0; k < group.length; k++) {
+    //         const pair = group[k];
+    //         const rank = pair.digit_1 === pair.digit_2 ? Infinity : (pair.category === 1 ? 1 : k + 1);
+    //         if (pair.id_1 === imgId) {
+    //             pair.doc_rank_1 = rank;
+    //         } else {
+    //             pair.doc_rank_2 = rank;
+    //         }
+    //     }
+    // }
 
-    finalizeStats(pStats, pairs.length);
-    finalizeStats(docStats, docStats.scoreCount.size);
-    finalizeStats(imgStats, imgStats.scoreCount.size);
-    finalizeStats(docPStats, docPStats.scoreCount.size);
-
-    computeDensity(docStats);
-    computeDensity(imgStats);
-    computeDensity(docPStats);
+    const columns = {
+        id1, id2, score, cat, um, st, w, rank1, rank2, order, imgDigit,
+        start: byImage.start, byImage: byImage.idx, dpStart: byDocPair.start, byDocPair: byDocPair.idx,
+    };
 
     self.postMessage({
         type: 'complete',
-        allPairs: pairs,
+        columns,
+        docDigits,
+        imageIds: names,
         imageNodes: imageMap,
-        pairIndex: index,
         categories,
         stats: {
-            pairStats: pStats,
-            documentStats: docStats,
-            imageStats: imgStats,
-            docPairStats: docPStats
-        }
-    });
+            pairStats: { count: n, scoreRange: range(n ? [w[order[n - 1]], w[order[0]]] : []) },
+            documentStats: groupStats(D, d => docDigits[d], emit => { for (let i = 0; i < n; i++) emit(dIdx[id1[i]], w[i]), emit(dIdx[id2[i]], w[i]); }),
+            imageStats: groupStats(m, j => names[j], emit => { for (let i = 0; i < n; i++) emit(id1[i], w[i]), emit(id2[i], w[i]); }),
+            docPairStats: groupStats(D * D, k => pairKey(docDigits[k / D | 0], docDigits[k % D]), emit => { for (let i = 0; i < n; i++) emit(docPair(i), w[i]); }),
+        },
+    }, Object.values(columns).map(a => a.buffer));
 
     state = null;
 }
 
-function getOrAddImage(imgKey, digit, map, imgStats, docStats, score) {
-    let imgData = map.get(imgKey);
+/** compressed sparse rows: each(emit) is run twice and calls emit(k, i) per item; items of key k are idx[start[k]..start[k + 1]], in emission order */
+function csr(size, total, each) {
+    const start = new Uint32Array(size + 1);
+    each(k => start[k + 1]++);
+    for (let k = 0; k < size; k++) start[k + 1] += start[k];
+    const idx = new Uint32Array(total), next = start.slice(0, -1);
+    each((k, i) => idx[next[k]++] = i);
+    return { start, idx };
+}
+
+function getOrAddImage(imgKey) {
+    let imgData = state.imageMap.get(imgKey);
 
     if (!imgData) {
-        let page = 0, ref = imgKey, coords = null;
-
-        const match = imgKey.match(IMG_REGEX);
-        if (match) {
-            ref = `${match[1]}_${match[2]}.jpg`;
-            page = parseInt(match[2], 10);
-            coords = match[3];
-        } else {
-            const parts = imgKey.split('_');
-            if (parts.length >= 2) {
-                page = parseInt(parts[parts.length - 2], 10) || 0;
-            }
-        }
-
+        const [, ref, digit, page, coords] = imgKey.match(IMG_REGEX);
         imgData = {
             id: imgKey,
-            digit: digit,
-            ref,
-            canvas: page,
+            digit: +digit,
+            ref: `${ref}.jpg`,
+            canvas: +page,
             xywh: coords ? coords.split(',') : null,
             type: "region_extraction",
             // to be initialized in the main thread
             color: null
         };
-        map.set(imgKey, imgData);
+        state.imageMap.set(imgKey, imgData);
     }
-
-    updateStats(imgStats, imgKey, score);
-    updateStats(docStats, digit, score);
 
     return imgData;
 }
@@ -259,66 +264,37 @@ function pushToMap(map, key, value) {
     arr.push(value);
 }
 
-function createStatsObject(isEmpty = false) {
-    const min = isEmpty ? 0 : Infinity;
-    const max = isEmpty ? 0 : -Infinity;
+/** scoreCount entries in order of first appearance, as emitted by each(emit) with emit(key, weight) */
+function groupStats(size, label, each) {
+    const score = new Float64Array(size), count = new Uint32Array(size), seen = [];
+    each((k, v) => {
+        count[k]++ || seen.push(k);
+        score[k] += v;
+    });
+    const scoreCount = new Map(seen.map(k => [label(k), { score: score[k], count: count[k] }]));
+    const entries = [...scoreCount.values()];
     return {
-        count: 0,
-        totalScore: 0,
-        scoreCount: new Map(),
-        scoreRange: { min: min, max: max, range: 0 },
-        countRange: { min: min, max: max, range: 0 },
-        links: 0,
-        density: 0,
-        avgScore: 0
+        count: scoreCount.size,
+        scoreCount,
+        scoreRange: range(entries.map(e => e.score)),
+        countRange: range(entries.map(e => e.count)),
     };
+    // computeDensity(stats);
 }
 
-function updateStats(stats, key, score) {
-    if (key === null) {
-        stats.count++;
-        stats.totalScore += score;
-        updateMinMax(stats.scoreRange, score);
-        return;
+function range(values) {
+    let min = Infinity, max = -Infinity;
+    for (const v of values) {
+        if (v < min) min = v;
+        if (v > max) max = v;
     }
-
-    let entry = stats.scoreCount.get(key);
-    if (!entry) {
-        entry = { score: 0, count: 0 };
-        stats.scoreCount.set(key, entry);
-        stats.count++;
-    }
-    entry.score += score;
-    entry.count++;
+    return values.length ? { min, max, range: max - min } : { min: 0, max: 0, range: 0 };
 }
 
-function updateMinMax(rangeObj, val) {
-    if (val < rangeObj.min) rangeObj.min = val;
-    if (val > rangeObj.max) rangeObj.max = val;
-}
-
-function finalizeStats(stats, linkCount) {
-    stats.links = linkCount;
-    stats.avgScore = stats.count > 0 ? stats.totalScore / stats.count : 0;
-
-    if (stats.scoreCount.size > 0) {
-        for (const val of stats.scoreCount.values()) {
-            updateMinMax(stats.scoreRange, val.score);
-            updateMinMax(stats.countRange, val.count);
-        }
-    } else if (stats.scoreRange.min === Infinity) {
-        stats.scoreRange.min = stats.scoreRange.max = 0;
-        stats.countRange.min = stats.countRange.max = 0;
-    }
-
-    stats.scoreRange.range = stats.scoreRange.max - stats.scoreRange.min;
-    stats.countRange.range = stats.countRange.max - stats.countRange.min;
-}
-
-function computeDensity(stats) {
-    if (stats.count <= 1) {
-        stats.density = 0;
-        return;
-    }
-    stats.density = (2 * stats.links) / (stats.count * (stats.count - 1));
-}
+// function computeDensity(stats) {
+//     if (stats.count <= 1) {
+//         stats.density = 0;
+//         return;
+//     }
+//     stats.density = (2 * stats.links) / (stats.count * (stats.count - 1));
+// }

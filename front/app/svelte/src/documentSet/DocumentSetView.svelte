@@ -1,15 +1,16 @@
 <script>
-    import {onMount} from "svelte";
-    import {setContext} from "svelte";
+    import {onDestroy, setContext} from "svelte";
     import { activeLayout } from "../ui/tabStore.js";
 
     import {appLang} from "../constants";
-    import {syncStoreWithURL} from "../utils";
+    import {syncStoreWithURL, msgImages} from "../utils";
 
     import Layout from "../Layout.svelte";
     import Sidebar from "./sidebar/Sidebar.svelte";
     import NetworkVisualization from "./network/NetworkVisualization.svelte";
     import DocumentMatrix from "./document-matrix/DocumentMatrix.svelte";
+    import FriezeView from "./frieze/FriezeView.svelte";
+    import Documents from "./documents/Documents.svelte";
     import {createDocumentSetStore} from "./documentSetStore.js";
     import Clusters from "./clusters/Clusters.svelte";
     import {createClusterStore} from "./clusters/clusterStore.js";
@@ -23,43 +24,19 @@
     const documentSetStore = createDocumentSetStore(docSet.id);
     const {error, fetchPairs, selectedDocuments, selectedCategories, threshold, topK, mutualTopK, scoreMode, docSort, hideEmpty} = documentSetStore;
 
-    let syncDocs, syncCategories, syncThreshold, syncTopK, syncMutualTopK, syncScoreMode, syncDocSort, syncHideEmpty;
-    onMount(() => {
-        syncDocs = syncStoreWithURL(selectedDocuments, "doc", "set");
-        syncCategories = syncStoreWithURL(selectedCategories, "categories", "array", [1]);
-        syncThreshold = syncStoreWithURL(threshold, "threshold", "number");
-        syncTopK = syncStoreWithURL(topK, "topk", "number");
-        syncMutualTopK = syncStoreWithURL(mutualTopK, "mutual", "boolean");
-        syncScoreMode = syncStoreWithURL(scoreMode, "mode", "string");
-        syncDocSort = syncStoreWithURL(docSort, "sort", "string");
-        syncHideEmpty = syncStoreWithURL(hideEmpty, "hideEmpty", "boolean");
-
-        const unsubDocs = selectedDocuments.subscribe(syncDocs);
-        const unsubCategories = selectedCategories.subscribe(syncCategories);
-        const unsubThreshold = threshold.subscribe(syncThreshold);
-        const unsubTopK = topK.subscribe(syncTopK);
-        const unsubMutualTopK = mutualTopK.subscribe(syncMutualTopK);
-        const unsubScoreMode = scoreMode.subscribe(syncScoreMode);
-        const unsubDocSort = docSort.subscribe(syncDocSort);
-        const unsubHideEmpty = hideEmpty.subscribe(syncHideEmpty);
-
-        return () => {
-            unsubDocs();
-            unsubCategories();
-            unsubThreshold();
-            unsubTopK();
-            unsubMutualTopK();
-            unsubScoreMode();
-            unsubDocSort();
-            unsubHideEmpty();
-        };
-    });
+    const unsubs = [
+        [selectedDocuments, "doc", "set"],
+        [selectedCategories, "categories", "array", [1]],
+        [threshold, "threshold", "number"],
+        [topK, "topk", "number"],
+        [mutualTopK, "mutual", "boolean"],
+        [scoreMode, "mode", "string"],
+        [docSort, "sort", "string"],
+        [hideEmpty, "hideEmpty", "boolean"],
+    ].map(([store, ...args]) => store.subscribe(syncStoreWithURL(store, ...args)));
+    onDestroy(() => unsubs.forEach(u => u()));
 
     import {clusterSelection} from "../selection/selectionStore.js";
-    import FriezeView from "./frieze/FriezeView.svelte";
-
-    const {selected} = clusterSelection;
-
     const clusterStore = createClusterStore(documentSetStore, clusterSelection);
 
     $: if ($activeLayout === "sim") documentSetStore.setScoreFilter(true);
@@ -71,6 +48,7 @@
         "fri": appLang === "en" ? "Spatial Frieze" : "Frise spatiale",
         "img": appLang === "en" ? "Image Network" : "Réseau d'images",
         "doc": appLang === "en" ? "Document Network" : "Réseau de documents",
+        "wit": "Documents",
     };
 
     const selectedDocs = docSet?.selection?.selected || {
@@ -91,7 +69,7 @@
         <Modal>
             <div slot="content" class="fixed-grid has-6-cols">
                 <div class="grid is-gap-2">
-                    {#each Object.values(Object.values($selected)[0] || {}) as meta}
+                    {#each $msgImages as meta}
                         <div class="selection cell">
                             <figure class="image is-64x64 card">
                                 <img src="{refToIIIF(meta.img, meta.xywh, '96,')}" alt="Extracted region"/>
@@ -140,6 +118,8 @@
                             <StemmaBuilder {documentSetStore} {clusterStore}/>
                         {:else if $activeLayout === "fri"}
                             <FriezeView {documentSetStore} {clusterStore}/>
+                        {:else if $activeLayout === "wit"}
+                            <Documents {documentSetStore}/>
                         {/if}
                     </div>
                 {/if}

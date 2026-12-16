@@ -10,6 +10,43 @@ const t = {
 
 const clusterIdOf = (members) => JSON.stringify(members.slice().sort());
 
+/** groups image ids linked by pairs, returns arrays of image ids */
+export function connectedComponents(pairs) {
+    const parent = new Map();
+
+    const find = (img) => {
+        if (!parent.has(img)) {
+            parent.set(img, img);
+            return img;
+        }
+        if (parent.get(img) !== img) {
+            parent.set(img, find(parent.get(img)));
+        }
+        return parent.get(img);
+    };
+
+    const union = (a, b) => {
+        const rootA = find(a);
+        const rootB = find(b);
+        if (rootA !== rootB) {
+            parent.set(rootB, rootA);
+        }
+    };
+
+    pairs.forEach(p => union(p.id_1, p.id_2));
+
+    const clusterMap = new Map();
+    parent.forEach((_, imgId) => {
+        const root = find(imgId);
+        if (!clusterMap.has(root)) {
+            clusterMap.set(root, []);
+        }
+        clusterMap.get(root).push(imgId);
+    });
+
+    return Array.from(clusterMap.values());
+}
+
 export function createClusterStore(documentSetStore, clusterSelection) {
     const pageLength = 10;
     const currentPage = writable(1);
@@ -22,74 +59,25 @@ export function createClusterStore(documentSetStore, clusterSelection) {
         pageUpdate(pageNb, currentPage, "p");
     }
 
-    function findClusters(pairs) {
+    function findClusters(pairs, cat) {
         if (pairs.length === 0) return [];
-        const parent = new Map();
 
-        const find = (img) => {
-            if (!parent.has(img)) {
-                parent.set(img, img);
-                return img;
-            }
-            if (parent.get(img) !== img) {
-                parent.set(img, find(parent.get(img)));
-            }
-            return parent.get(img);
-        };
-
-        const union = (a, b) => {
-            const rootA = find(a);
-            const rootB = find(b);
-            if (rootA !== rootB) {
-                parent.set(rootB, rootA);
-            }
-        };
-
-        const imageIds = new Set();
-        pairs.forEach(p => {
-            union(p.id_1, p.id_2)
-            imageIds.add(p.id_1);
-            imageIds.add(p.id_2);
-        });
-
-        const clusterMap = new Map();
-        imageIds.forEach(imgId => {
-            const root = find(imgId);
-            if (!clusterMap.has(root)) {
-                clusterMap.set(root, []);
-            }
-            clusterMap.get(root).push(imgId);
-        });
-
-        return Array.from(clusterMap.values())
-            .map(members => {
-                const n = members.length;
-                const maxEdges = (n * (n - 1)) / 2;
-                const imageSet = new Set(members);
-                const edges = new Set();
-                let allCategory1 = true;
-                for (const p of pairs) {
-                    if (!imageSet.has(p.id_1) || !imageSet.has(p.id_2)) continue;
-                    const [a, b] = p.id_1 < p.id_2 ? [p.id_1, p.id_2] : [p.id_2, p.id_1];
-                    edges.add(`${a}|${b}`);
-                    if (allCategory1 && p.category !== 1) allCategory1 = false;
-                }
-                return {
-                    id: clusterIdOf(members),
-                    members,
-                    size: n,
-                    fullyConnected: edges.size >= maxEdges && allCategory1
-                };
-            })
-            .filter(c => c.size > 1)
+        return connectedComponents(pairs)
+            .filter(members => members.length > 1)
+            .map(members => ({
+                id: clusterIdOf(members),
+                members,
+                size: members.length,
+                fullyConnected: members.every((a, i) => members.slice(i + 1).every(b => cat(a, b) === 1))
+            }))
             .sort((a, b) => b.size - a.size);
     }
 
     /**
      * Clusters { id, members: [imgId1, imgId2, ...], size, fullyConnected }
      */
-    const imageClusters = derived([visiblePairs, pairCat], ([$pairs]) =>
-        $pairs.length ? findClusters($pairs) : []
+    const imageClusters = derived([visiblePairs, pairCat], ([$pairs, $pairCat]) =>
+        $pairs.length ? findClusters($pairs, $pairCat) : []
     );
 
     // UI clusters, manipulable without needing to rerun findClusters
@@ -201,7 +189,8 @@ export function createClusterStore(documentSetStore, clusterSelection) {
                 ? `Categorize ${imgRefs.length} images as "${categoryInfo[category].title}"?`
                 : `Catégoriser ${imgRefs.length} images en tant que « ${categoryInfo[category].title} » ?`,
             appLang === "en" ? "Confirm categorization" : "Confirmer la catégorisation",
-            true
+            true,
+            Object.values(selectedImages())
         );
         if (!confirmed) return false;
 
@@ -258,14 +247,16 @@ export function createClusterStore(documentSetStore, clusterSelection) {
 
     const selectedImages = () => {
         const selection = get(clusterSelection).selected;
-        return selection.regions || selection.region_extraction || {}
+        // NOTE: selection.RegionsExtraction is hardcoded in `constants.js` and is used to set the name of selected region extractions
+        return selection.regions || selection.region_extraction || selection.RegionsExtraction || {}
     };
 
     const newCluster = async () => {
         const confirmed = await showMessage(
             appLang === "en" ? "Do you want to create a cluster out of these images?" : "Voulez-vous créer un cluster à partir de ces images ?",
             appLang === "en" ? "Confirm creation" : "Confirmer la création",
-            true
+            true,
+            Object.values(selectedImages())
         );
         if (!confirmed) {
             return;
@@ -296,7 +287,8 @@ export function createClusterStore(documentSetStore, clusterSelection) {
         const confirmed = await showMessage(
             appLang === "en" ? "Do you want to remove these images from their clusters?" : "Voulez-vous supprimer ces images de leurs clusters ?",
             appLang === "en" ? "Confirm deletion" : "Confirmer la suppression",
-            true
+            true,
+            Object.values(selectedImages())
         );
         if (!confirmed) {
             return;

@@ -1,5 +1,5 @@
 # 1st build: compile svelte files
-FROM node:23 AS svelte_build
+FROM node:26.15 AS svelte_build
 
 ENV http_proxy=http://195.221.193.15:3128
 ENV https_proxy=http://195.221.193.15:3128
@@ -16,6 +16,7 @@ RUN echo 'Acquire::http::Proxy "http://195.221.193.15:3128";' > /etc/apt/apt.con
 WORKDIR /app
 COPY app .
 WORKDIR /app/svelte/
+
 RUN npm install --omit=dev
 RUN npm run build
 
@@ -94,7 +95,8 @@ RUN chmod +x /home/${USER}/manage.sh
 WORKDIR /home/${USER}/app
 # Install UV/python dependencies
 RUN uv python install 3.11
-RUN uv sync --locked --group=prod
+RUN --mount=type=cache,target=${UV_CACHE_DIR},id=uv-cache \
+    uv sync --locked --group=prod
 
 # TODO less aggrssive permissions ?
 # Set permissions on UV and NPM directories

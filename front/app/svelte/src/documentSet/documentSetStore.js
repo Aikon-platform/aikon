@@ -1,10 +1,9 @@
 import {derived, writable, get} from "svelte/store";
-import {extractNb, generateColor} from "../utils.js";
-import { streamPairsToWorker } from "./pairStreamReader.js";
 
-import {appUrl} from "../constants.js";
+import {appUrl, aiiinotateUrl} from "../constants.js";
 
 // TO DELETE
+// import {aiiinotateUrl} from "../constants.js";
 // const appUrl = "https://vhs.huma-num.fr";
 // TO DELETE
 
@@ -12,6 +11,55 @@ const createWorker = () => new Worker(
     "/static/js/pairWorker.js",
     { type: "module" }
 );
+
+/** categories of a pair, the user match of the current user counting as category 5 */
+export const pairCats = p => p.userMatch ? [p.category, 5] : [p.category];
+
+const NO_RANK = 65535, NO_CAT = 255;
+const rankOf = r => r === NO_RANK ? Infinity : r;
+
+/** pairs kept as the worker's typed columns, pair objects being built on demand by pairAt */
+function pairTable(columns, names, docDigits, imgMap) {
+    return {
+        ...columns,
+        names,
+        n: columns.id1.length,
+        imgs: names.map(name => imgMap.get(name)),
+        nameIdx: new Map(names.map((name, j) => [name, j])),
+        docIdx: new Map(docDigits.map((d, k) => [d, k])),
+        D: docDigits.length,
+        removed: new Uint8Array(names.length),
+    };
+}
+
+function makePair(t, i) {
+    const a = t.imgs[t.id1[i]], b = t.imgs[t.id2[i]];
+    return {
+        id_1: a.id,
+        id_2: b.id,
+        digit_1: a.digit,
+        digit_2: b.digit,
+        page_1: a.canvas,
+        page_2: b.canvas,
+        score: isNaN(t.score[i]) ? null : Math.round(t.score[i] * 1e4) / 1e4,
+        weightedScore: t.w[i],
+        category: t.cat[i] === NO_CAT ? null : t.cat[i],
+        userMatch: !!t.um[i],
+        similarityType: t.st[i],
+        rank_1: rankOf(t.rank1[i]),
+        rank_2: rankOf(t.rank2[i]),
+    };
+}
+
+/** indices of the pairs whose images are both kept by imgOk (Uint8Array by image index), in score order */
+function* orderedPairs(t, imgOk) {
+    for (let k = 0; k < t.n; k++) {
+        const i = t.order[k];
+        if (imgOk[t.id1[i]] && imgOk[t.id2[i]]) yield i;
+    }
+}
+
+const imgMask = (t, digits) => t.imgs.map((img, j) => img && !t.removed[j] && digits.has(img.digit) ? 1 : 0);
 
 export function createDocumentSetStore(documentSetId) {
 
@@ -25,6 +73,7 @@ export function createDocumentSetStore(documentSetId) {
     // const documentSetId = 436; // Jombert complet
     // const documentSetId = 432; // Jombert incomplet
     // documentSetId = 455; // Set benchmark
+    // documentSetId = 627; // Set gros
     // TO DELETE
 
     const error = writable(null);
@@ -44,17 +93,16 @@ export function createDocumentSetStore(documentSetId) {
         $cats.length === 1
     );
 
-    const allPairs = writable([]);
+    /** pairTable of the loaded pairs */
+    const allPairs = writable(null);
+    let table = null;
+    allPairs.subscribe(t => table = t);
+    /** Map<pair index, pair> of the current filteredPairs, so that pairAt returns the same objects */
+    let visible = new Map();
+    const pairAt = i => visible.get(i) ?? makePair(table, i);
 
     // web worker for processing pairs
     let worker;
-    let abortController = null;
-
-    const pairIndex = writable({
-        byImage: new Map(),
-        byDocPair: new Map(),
-        byDoc: new Map(),
-    });
 
     /**
      * Image nodes: Map<imgId, imageData>
@@ -79,6 +127,16 @@ export function createDocumentSetStore(documentSetId) {
         .then(r => r.ok ? r.json() : Promise.reject(r.statusText))
         .catch(e => { error.set(`Error fetching document set info: ${e}`); return null; });
 
+    const regionCounts = writable(new Map());
+    dsInfoPromise.then(info => Promise.all(
+        Object.values(info?.Digitization || {}).map(({id, ref}) =>
+            fetch(`${aiiinotateUrl}/annotations/2/count?manifestShortId=${ref}`)
+                .then(r => r.ok ? r.json() : Promise.reject(r.statusText))
+                .then(({count}) => [id, count])
+                .catch(e => { console.error(`Error fetching region count for ${ref}`, e); return [id, null]; })
+        )
+    )).then(entries => regionCounts.set(new Map(entries)));
+
     const pairStats = writable({});
     const documentStats = writable({});
     const imageStats = writable({});
@@ -96,142 +154,119 @@ export function createDocumentSetStore(documentSetId) {
             return;
         }
 
-        if (worker) worker.terminate() && (worker = null);
-        if (abortController) abortController.abort();
-        abortController = new AbortController();
+        worker?.terminate();
 
         const loadPromise = new Promise((resolve, reject) => {
             loading.set(true);
             loadingProgress.set({ loaded: 0, done: false });
             error.set(null);
 
-            const run = async () => {
-                try {
-                    worker = createWorker();
+            worker = createWorker();
 
-                    worker.onmessage = async (e) => {
-                        const { type } = e.data;
+            worker.onmessage = async (e) => {
+                const { type } = e.data;
 
-                        if (type === "progress") {
-                            loadingProgress.set({ loaded: e.data.count, done: false });
-                            return;
-                        }
-
-                        if (type !== "complete") return;
-
-                        const {
-                            allPairs: sorted,
-                            imageNodes: imgMap,
-                            pairIndex: idx,
-                            categories: cats,
-                            stats
-                        } = e.data;
-
-                        pairIndex.set(idx);
-                        pairStats.set(stats.pairStats);
-                        applyDefaultThreshold();
-                        documentStats.set(stats.documentStats);
-                        imageStats.set(stats.imageStats);
-                        docPairStats.set(stats.docPairStats);
-
-                        const dsInfo = await dsInfoPromise;
-                        const digits = dsInfo?.Digitization || {};
-
-                        const digitIds = Object.keys(digits).map(Number);
-                        if (get(selectedDocuments).size === 0) {
-                            selectedDocuments.set(new Set(digitIds));
-                        }
-
-                        const docMap = new Map();
-                        digitIds.forEach(id => {
-                            docMap.set(id, {
-                                images: [],
-                                title: `Digitization ${id}`,
-                                color: "hsl(0, 0%, 50%)",
-                                ...digits[id] || {},
-                            });
-                        });
-
-                        docMap.forEach(doc => {
-                            const range = [doc.min_date, doc.max_date].filter(Boolean);
-                            if (range.length) doc.title += ` (${[...new Set(range)].join("–")})`;
-                        });
-
-                        if (dsInfo) {
-                            witnessNodes.set(new Map(Object.values(dsInfo.Witness).map(w => [w.id, w])));
-                            seriesNodes.set(new Map(Object.values(dsInfo.Series).map(s => [s.id, s])));
-                        }
-
-                        imgMap.forEach(img => {
-                            const doc = docMap.get(img.digit);
-                            if (doc) {
-                                img.color = doc.color;
-                                img.title = `${doc.title} | Page ${img.canvas}`;
-                                doc.images.push(img);
-                            }
-                        });
-
-                        // TODO add normalizedScore = totalScore / images.length
-
-                        docMap.forEach(doc => {
-                            doc.images.sort((a, b) => {
-                                if (a.canvas !== b.canvas) return a.canvas - b.canvas;
-                                return (parseInt(a.xywh?.[1]) || 0) - (parseInt(b.xywh?.[1]) || 0);
-                            })
-                        });
-
-                        imageNodes.set(imgMap);
-                        documentNodes.set(docMap);
-
-                        docSetNumber.set({
-                            documents: digitIds.length,
-                            pairs: sorted.length,
-                            images: imgMap.size,
-                            categories: cats
-                        });
-
-                        allPairs.set(sorted);
-                        pairCat.set(new Map(sorted.map(p => [`${p.id_1}-${p.id_2}`, p.category])));
-
-                        loading.set(false);
-                        loadingProgress.set({ loaded: sorted.length, done: true });
-
-                        worker.terminate();
-                        worker = null;
-                        resolve(sorted.length);
-                    };
-
-                    worker.onerror = (err) => {
-                        console.error("Worker error", err);
-                        error.set(`Worker error: ${err.message}`);
-                        loading.set(false);
-                        reject(err);
-                    };
-
-                    const url = `${appUrl}/document-set/${documentSetId}/pairs/stream?category=${$cats.join(",")}`;
-
-                    await streamPairsToWorker(url, worker, {
-                        signal: abortController.signal,
-                        onProgress: (loaded, done) => {
-                            loadingProgress.set({ loaded, done });
-                        },
-                        onError: (err) => {
-                            error.set(`Stream error: ${err.message}`);
-                        }
-                    });
-
-                } catch (e) {
-                    if (e.name === "AbortError") {
-                        console.log("Request aborted");
-                        return;
-                    }
-                    error.set(`Fetch error: ${e.message}`);
-                    loading.set(false);
-                    reject(e);
+                if (type === "progress") {
+                    loadingProgress.set({ loaded: e.data.count, done: false });
+                    return;
                 }
+
+                if (type === "error") return worker.onerror(e.data);
+
+                if (type !== "complete") return;
+
+                const {
+                    columns,
+                    docDigits,
+                    imageIds,
+                    imageNodes: imgMap,
+                    categories: cats,
+                    stats
+                } = e.data;
+                const t = pairTable(columns, imageIds, docDigits, imgMap);
+
+                pairStats.set(stats.pairStats);
+                applyDefaultThreshold();
+                documentStats.set(stats.documentStats);
+                imageStats.set(stats.imageStats);
+                docPairStats.set(stats.docPairStats);
+
+                const dsInfo = await dsInfoPromise;
+                const digits = dsInfo?.Digitization || {};
+
+                const digitIds = Object.keys(digits).map(Number);
+                if (get(selectedDocuments).size === 0) {
+                    selectedDocuments.set(new Set(digitIds));
+                }
+
+                const docMap = new Map();
+                digitIds.forEach(id => {
+                    docMap.set(id, {
+                        images: [],
+                        title: `Digitization ${id}`,
+                        color: "hsl(0, 0%, 50%)",
+                        ...digits[id] || {},
+                    });
+                });
+
+                docMap.forEach(doc => {
+                    const range = [doc.min_date, doc.max_date].filter(Boolean);
+                    if (range.length) doc.title += ` (${[...new Set(range)].join("–")})`;
+                });
+
+                if (dsInfo) {
+                    witnessNodes.set(new Map(Object.values(dsInfo.Witness).map(w => [w.id, w])));
+                    seriesNodes.set(new Map(Object.values(dsInfo.Series).map(s => [s.id, s])));
+                }
+
+                imgMap.forEach(img => {
+                    const doc = docMap.get(img.digit);
+                    if (doc) {
+                        img.color = doc.color;
+                        img.title = `${doc.title} | Page ${img.canvas}`;
+                        doc.images.push(img);
+                    }
+                });
+
+                // TODO add normalizedScore = totalScore / images.length
+
+                docMap.forEach(doc => {
+                    doc.images.sort((a, b) => {
+                        if (a.canvas !== b.canvas) return a.canvas - b.canvas;
+                        return (parseInt(a.xywh?.[1]) || 0) - (parseInt(b.xywh?.[1]) || 0);
+                    })
+                });
+
+                imageNodes.set(imgMap);
+                documentNodes.set(docMap);
+
+                docSetNumber.set({
+                    documents: digitIds.length,
+                    pairs: t.n,
+                    images: imgMap.size,
+                    categories: cats
+                });
+
+                allPairs.set(t);
+                catOverrides.clear();
+                pairCat.set(findCategory);
+
+                loading.set(false);
+                loadingProgress.set({ loaded: t.n, done: true });
+
+                worker.terminate();
+                worker = null;
+                resolve(t.n);
             };
 
-            run();
+            worker.onerror = (err) => {
+                console.error("Worker error", err);
+                error.set(`Worker error: ${err.message}`);
+                loading.set(false);
+                reject(err);
+            };
+
+            worker.postMessage({ url: `${appUrl}/document-set/${documentSetId}/pairs/stream?category=${$cats.join(",")}` });
         });
 
         set(loadPromise);
@@ -239,24 +274,26 @@ export function createDocumentSetStore(documentSetId) {
 
     const filteredPairs = derived(
         [allPairs, threshold, topK, mutualTopK, selectedDocuments, scoreFilter],
-        ([$pairs, $threshold, $topK, $mutual, $regions, $scoreFilter]) => {
-            if (!$pairs) return [];
+        ([t, $threshold, $topK, $mutual, $regions, $scoreFilter]) => {
+            visible = new Map();
+            if (!t) return [];
             const result = [];
 
             const $mode = get(scoreMode);
+            const imgOk = imgMask(t, $regions);
 
-            for (let i = 0; i < $pairs.length; i++) {
-                const p = $pairs[i];
+            for (let k = 0; k < t.n; k++) {
+                const i = t.order[k];
 
                 if ($mode === "threshold" && $scoreFilter) {
-                    if (p.weightedScore < $threshold) break;
+                    if (t.w[i] < $threshold) break;
                 }
 
-                if (!$regions.has(p.digit_1) || !$regions.has(p.digit_2)) continue;
+                if (!imgOk[t.id1[i]] || !imgOk[t.id2[i]]) continue;
 
                 if ($mode === "topk" && $topK !== null && $scoreFilter) {
-                    const r1Rank = p.rank_1 ?? Infinity;
-                    const r2Rank = p.rank_2 ?? Infinity;
+                    const r1Rank = rankOf(t.rank1[i]);
+                    const r2Rank = rankOf(t.rank2[i]);
 
                     if ($mutual) {
                         if (r1Rank > $topK || r2Rank > $topK) continue;
@@ -265,6 +302,8 @@ export function createDocumentSetStore(documentSetId) {
                     }
                 }
 
+                const p = makePair(t, i);
+                visible.set(i, p);
                 result.push(p);
             }
 
@@ -310,13 +349,20 @@ export function createDocumentSetStore(documentSetId) {
         if (!$pairs?.length) return {scoreCount, scoreRange: {min: 0, max: 0, range: 0}};
 
         let min = Infinity, max = -Infinity;
+        const used = new Set();
         for (const p of $pairs) {
             const key = p.digit_1 < p.digit_2
                 ? `${p.digit_1}-${p.digit_2}`
                 : `${p.digit_2}-${p.digit_1}`;
-            const entry = scoreCount.get(key) || {score: 0, count: 0};
+            const entry = scoreCount.get(key) || {score: 0, count: 0, matchScore: 0, matchCount: 0};
             entry.score += p.weightedScore || 0;
             entry.count++;
+            const u1 = `${key}:${p.id_1}`, u2 = `${key}:${p.id_2}`;
+            if (!used.has(u1) && !used.has(u2)) {
+                used.add(u1).add(u2);
+                entry.matchScore += p.weightedScore || 0;
+                entry.matchCount++;
+            }
             scoreCount.set(key, entry);
         }
 
@@ -351,6 +397,18 @@ export function createDocumentSetStore(documentSetId) {
 
         return {scoreCount, countRange: {min, max, range: max - min}};
     });
+
+    const hideEmpty = writable(false);
+    const visibleDocuments = derived(
+        [sortedDocumentNodes, selectedDocuments, hideEmpty, filteredPairs],
+        ([$nodes, $selected, $hide, $pairs]) => {
+            const linked = new Set();
+            if ($hide) for (const p of $pairs) if (p.digit_1 !== p.digit_2) linked.add(p.digit_1).add(p.digit_2);
+            return $nodes
+                .map(([, meta]) => meta)
+                .filter(d => $selected.has(d.id) && (!$hide || linked.has(d.id)));
+        }
+    );
 
     function calculateLinkProps(score, scoreRange, minDistance = 10, maxDistance = 200, minWidth = 2, maxWidth = 25) {
         if (!scoreRange) return {strength: 0.5, distance: 100, width: 2};
@@ -444,13 +502,16 @@ export function createDocumentSetStore(documentSetId) {
     });
 
     function getFilteredPairsForDocPair(doc1Id, doc2Id) {
-        const $pairIndex = get(pairIndex);
-        const $visibleIds = get(visiblePairIds);
-        const key = doc1Id < doc2Id ? `${doc1Id}-${doc2Id}` : `${doc2Id}-${doc1Id}`;
-        const pairs = $pairIndex.byDocPair.get(key) || [];
-        return $visibleIds.size > 0
-            ? pairs.filter(p => $visibleIds.has(`${p.id_1}-${p.id_2}`))
-            : pairs;
+        const t = table;
+        const a = t?.docIdx.get(doc1Id), b = t?.docIdx.get(doc2Id);
+        if (a == null || b == null) return [];
+        const k = Math.min(a, b) * t.D + Math.max(a, b);
+        const pairs = [];
+        for (const i of t.byDocPair.subarray(t.dpStart[k], t.dpStart[k + 1])) {
+            const p = visible.size > 0 ? visible.get(i) : pairAt(i);
+            if (p) pairs.push(p);
+        }
+        return pairs;
     }
 
     function otherSide(pair, anchorDocId, anchorImgId, imgNodes, docNodes) {
@@ -616,9 +677,8 @@ export function createDocumentSetStore(documentSetId) {
         });
     }
 
-    function selectAllDocuments() {
-        const allIds = Array.from(get(documentNodes).keys());
-        selectedDocuments.set(new Set(allIds));
+    function toggleAllDocuments(select = true) {
+        selectedDocuments.set(new Set(select ? get(documentNodes).keys() : []));
     }
 
     function applyDefaultThreshold() {
@@ -634,13 +694,8 @@ export function createDocumentSetStore(documentSetId) {
 
     const normalizeByImages = writable(true);
 
-    const visiblePairIds = derived(filteredPairs, ($pairs) => {
-        const set = new Set();
-        for (const p of $pairs) {
-            set.add(`${p.id_1}-${p.id_2}`);
-        }
-        return set;
-    });
+    /** Map<pair index, pair> of the visible pairs */
+    const visiblePairIds = derived(filteredPairs, () => visible);
 
     const coverageData = derived(filteredPairs, ($pairs) => {
         const map = new Map();
@@ -655,18 +710,27 @@ export function createDocumentSetStore(documentSetId) {
         return map;
     });
 
-    const imageCountMap = derived(documentNodes, ($docs) => {
-        const map = new Map();
-        for (const [id, doc] of $docs) {
-            map.set(id, Math.max(1, doc.images?.length || doc.img_nb || 1));
+    const imageCountMap = derived([documentNodes, regionCounts], ([$docs, $counts]) =>
+        new Map([...$docs].map(([id, doc]) => [id, Math.max(1, $counts.get(id) ?? 0, doc.images.length)]))
+    );
+
+    /** index of the pair (a, b) */
+    const findPair = (a, b) => {
+        const t = table, j = t?.nameIdx.get(a), k = t?.nameIdx.get(b);
+        if (j == null || k == null) return null;
+        for (let s = t.start[j]; s < t.start[j + 1]; s++) {
+            const i = t.byImage[s];
+            if (t.id1[i] === k || t.id2[i] === k) return i;
         }
-        return map;
-    });
-
-    const hideEmpty = writable(false);
-
-    /** Map<"id1-id2", category> for all loaded pairs; updated in-place by patchPairs */
-    const pairCat = writable(new Map());
+        return null;
+    };
+    const categoryOf = i => i == null || table.cat[i] === NO_CAT ? null : table.cat[i];
+    const catKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
+    /** Map<"id1-id2", category> of categories patched for pairs that are not loaded */
+    const catOverrides = new Map();
+    const findCategory = (a, b) => categoryOf(findPair(a, b)) ?? catOverrides.get(catKey(a, b)) ?? null;
+    /** (img1, img2) => category; re-set (functions always notify subscribers) on load and by patchPairs */
+    const pairCat = writable(findCategory);
 
     /**
      * Light refresh: patch already-loaded pairs in place and re-emit without re-streaming from the worker
@@ -674,17 +738,40 @@ export function createDocumentSetStore(documentSetId) {
      * // TODO make more versatile => allow to remove pairs
      */
     const patchPairs = (updates) => {
-        const m = new Map(updates.map(u => [`${u.img_1}-${u.img_2}`, u.category]));
-        const $pairs = get(allPairs);
-        for (const p of $pairs) {
-            const cat = m.get(`${p.id_1}-${p.id_2}`) ?? m.get(`${p.id_2}-${p.id_1}`);
-            if (cat !== undefined) p.category = cat;
+        for (const { img_1, img_2, category } of updates) {
+            const i = findPair(img_1, img_2);
+            if (i == null) {
+                catOverrides.set(catKey(img_1, img_2), category);
+                continue;
+            }
+            table.cat[i] = category ?? NO_CAT;
+            const p = visible.get(i);
+            if (p) p.category = category;
         }
-        pairCat.update(prev => {
-            const next = new Map(prev);
-            for (const [k, v] of m) next.set(k, v);
-            return next;
-        });
+        pairCat.set(findCategory);
+    };
+
+    /** pairs whose documents are both in digits, in score order */
+    const pairsOfDocuments = digits => table ? Array.from(orderedPairs(table, imgMask(table, digits)), i => pairAt(i)) : [];
+
+    const removeImages = (ids) => {
+        const t = table;
+        for (const id of ids) {
+            const j = t.nameIdx.get(id);
+            if (j != null) t.removed[j] = 1;
+        }
+        const keptIdx = new Uint8Array(t.names.length);
+        let pairs = 0;
+        for (let i = 0; i < t.n; i++) {
+            if (t.removed[t.id1[i]] || t.removed[t.id2[i]]) continue;
+            keptIdx[t.id1[i]] = keptIdx[t.id2[i]] = 1;
+            pairs++;
+        }
+        const kept = new Set(t.names.filter((_, j) => keptIdx[j]));
+        imageNodes.update(m => (m.forEach((_, id) => kept.has(id) || m.delete(id)), m));
+        documentNodes.update(m => (m.forEach(d => d.images = d.images.filter(i => kept.has(i.id))), m));
+        docSetNumber.update(n => ({...n, pairs, images: kept.size}));
+        allPairs.set(t);
     };
 
 
@@ -694,19 +781,15 @@ export function createDocumentSetStore(documentSetId) {
 
         error,
         loadingProgress,
-        cancelLoading: () => {
-            if (abortController) {
-                abortController.abort();
-                loading.set(false);
-            }
-        },
 
         allPairs,
+        pairsOfDocuments,
         visiblePairs: filteredPairs,
+        visibleDocuments,
         pairCat,
-        pairIndex,
         imageNodes,
         documentNodes,
+        witnessNodes,
         docSort,
         sortedDocumentNodes,
         fetchPairs,
@@ -722,9 +805,10 @@ export function createDocumentSetStore(documentSetId) {
         selectedNodes,
         selectedDocuments,
         updateSelectedNodes: (nodes) => selectedNodes.set(nodes),
+        removeImages,
         toggleCategory,
         toggleDoc,
-        selectAllDocuments,
+        toggleAllDocuments,
         getFilteredPairsForDocPair,
         buildMatchesForAnchor,
         buildFriezeMatches,
@@ -747,6 +831,7 @@ export function createDocumentSetStore(documentSetId) {
         filteredDocStats,
 
         normalizeByImages,
+        regionCounts,
         imageCountMap,
         visiblePairIds,
         coverageData,

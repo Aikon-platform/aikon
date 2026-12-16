@@ -1,8 +1,10 @@
 import { writable } from "svelte/store";
-import {miradorUrl, cantaloupeUrl, appName, appLang, aiiinotateUrl, model2title, csrfToken} from "./constants";
+import {miradorUrl, cantaloupeUrl, appName, appLang, aiiinotateUrl, model2title, csrfToken, appUrl} from "./constants";
 
 export const loading = writable(false);
 export const errorMsg = writable("");
+/** images ({img, xywh, title}) displayed under the message of `showMessage` */
+export const msgImages = writable([]);
 
 const isString = (x) => typeof x === "string" || x instanceof String;
 
@@ -18,7 +20,8 @@ const u = {
     "pageView": {en: "Page view", fr: "Vue de la page"},
     "matchesView": {en: "Matches", fr: "Correspondances"},
     "similarityView": {en: "Comparison", fr: "Comparaison"},
-    "expansionView": {en: "Query Expansion", fr: "Expansion de requête"}
+    "expansionView": {en: "Query Expansion", fr: "Expansion de requête"},
+    "duplicatesView": {en: "Duplicates", fr: "Doublons"},
 }
 
 export const i18n = (key, t = null) => {
@@ -51,6 +54,10 @@ export function extractInt(str) {
     return parseInt(extractNb(str), 10);
 }
 
+export const appendToDom = (node) => document.body.appendChild(node);
+
+export const colorDot = color => `<i class="fa-solid fa-circle" style="color: ${color}"></i>`;
+
 export function shorten(str, maxLen=100) {
     // put '...' in between the 75% and last 25% characters if the string it too long
     const nthChar = Math.floor(maxLen * 0.75);
@@ -74,7 +81,8 @@ export const sendTo = async (endpoint, body, failText="", method="POST") => {
             body: JSON.stringify(body)
         }));
         if (!response.ok) {
-            await showMessage(failText ?? i18n("errored"), i18n("error"));
+            const { error } = await response.json().catch(() => ({}));
+            await showMessage(error || failText || i18n("errored"), i18n("error"));
             return false;
         }
         return response.status === 204 ? true : await response.json();
@@ -196,7 +204,8 @@ export function parseData(elementId) {
     return JSON.parse(document.getElementById(elementId).textContent);
 }
 
-export function showMessage(msg, title = null, confirm = false) {
+export function showMessage(msg, title = null, confirm = false, images = []) {
+    msgImages.set(images);
     return new Promise((resolve) => {
         const msgModal = document.getElementById("msg-modal");
         if (msgModal) {
@@ -449,4 +458,16 @@ export function syncStoreWithURL(store, paramName, type = "string", defaultValue
         };
     }
     return () => {};
+}
+
+export const witnessTitles = writable({});
+const requested = new Set();
+
+export function loadWitnessTitle(id) {
+    if (id == null || requested.has(id)) return;
+    requested.add(id);
+    fetch(`${appUrl}/search/witness/?id=${id}&field=title`)
+        .then(r => r.json())
+        .then(({ results }) => results[0]?.title && witnessTitles.update(t => ({ ...t, [id]: results[0].title })))
+        .catch(() => requested.delete(id));
 }

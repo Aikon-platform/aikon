@@ -1,7 +1,8 @@
 import {derived, get, writable} from "svelte/store";
-import {errorMsg, initPagination, loading, pageUpdate} from "../../utils.js";
+import {errorMsg, initPagination, pageUpdate} from "../../utils.js";
 import {appName, csrfToken} from "../../constants.js";
 import {noId} from "./similarityCategory.js";
+import {isSameWitness, parseImgRef} from "../types.js";
 
 /**
  * @typedef { Object.<number, Object.<string, RegionsType>> } SelectedRegionsType
@@ -63,6 +64,7 @@ function createSimilarityStore() {
     const allowedPropagateDepthRange = [2,6];
 
     const currentPage = writable(1);
+    const loading = writable(false);
 
     /** @type {writable<ComparedRegionsType>} */
     const comparedRegions = writable({});
@@ -90,6 +92,8 @@ function createSimilarityStore() {
     const propagateFilterByRegions = writable(JSON.parse(localStorage.getItem("propagateFilterByRegions")) || false);
     propagateFilterByRegions.subscribe((value) => localStorage.setItem("propagateFilterByRegions", JSON.stringify(value)));
 
+    const isCurrentWitness = ref => ref.startsWith(`wit${currentPageId}_`);
+
     /** @type {writable<PropagateParamsType>} no localStorage syncing since individual stores are aldready synced */
     const propagateParams = derived([propagateRecursionDepth, propagateFilterByRegions], ([$propagateRecursionDepth, $propagateFilterByRegions]) => ({
         propagateRecursionDepth: $propagateRecursionDepth,
@@ -112,6 +116,12 @@ function createSimilarityStore() {
     /** @type {writable<string[]|[]>} query image names for the current witness */
     const qImgs = writable([]);
     const pageQImgs = writable([]);
+
+    /** @type {writable<boolean>} display matches extracted from the query's witness (only in modal) */
+    const showSameWitness = writable(JSON.parse(localStorage.getItem("showSameWitness")) ?? true);
+    showSameWitness.subscribe((value) => localStorage.setItem("showSameWitness", JSON.stringify(value)));
+    const modalShowSameWitness = writable(JSON.parse(localStorage.getItem("modalShowSameWitness")) ?? true);
+    modalShowSameWitness.subscribe((value) => localStorage.setItem("modalShowSameWitness", JSON.stringify(value)));
 
     /**
      * On load, fetches all query images and regions that were compared to current regions
@@ -239,12 +249,18 @@ function createSimilarityStore() {
         let cGen = 0, pGen = 0, visible = false;
 
         const baseEndpoint = `${window.location.origin}/${appName}/regions`;
+        const sameWitness = isInModal ? modalShowSameWitness : showSameWitness;
+
+        const sameWitnessFilter = (store) => derived([store, sameWitness], ([$i, $show]) =>
+            $show ? $i : $i.filter(([, , sImg]) => !isSameWitness(qImg, sImg))
+        );
 
         const getDigitIds = () => {
-            const sel = get(selectedRegions);
-            return [...new Set(
-                Object.values(sel[currentPageId] || {}).map(r => r.digitization_id)
-            )];
+            const regions = Object.values(get(selectedRegions)[currentPageId] || {}).filter(r => !isCurrentWitness(r.ref));
+            if (get(sameWitness)) {
+                regions.push(...Object.values(get(comparedRegions)).filter(r => isCurrentWitness(r.ref)));
+            }
+            return [...new Set(regions.map(r => r.digitization_id))];
         };
 
         const fetchComputed = async (digitIds) => {
@@ -305,19 +321,22 @@ function createSimilarityStore() {
         const unsubs = [
             refreshSignal.subscribe(() => visible && fetchRow()),
             propagateParams.subscribe(() => visible && fetchPropagated(getDigitIds())),
-            selectedRegions.subscribe(() => visible && fetchRow())
+            selectedRegions.subscribe(() => visible && fetchRow()),
+            sameWitness.subscribe(() => visible && !isInModal && fetchRow())
         ];
 
         return {
-            items, propagated, loading, propagatedLoading, error, fetchRow,
+            items, loading, propagatedLoading, error, fetchRow,
+            showSameWitness: sameWitness,
+            propagated: sameWitnessFilter(propagated),
             setVisible: (v) => { visible = v; if (v) fetchRow(); },
-            filtered: isInModal
+            filtered: sameWitnessFilter(isInModal
                 ? derived(items, $i => $i.filter(([, , , , , cat]) => cat !== noId))
                 : derived([items, excludedCategories, similarityScoreCutoff], ([$i, $e, $s]) =>
                     $i.filter(([score, , , , , cat]) =>
                         !$e.includes(cat) && (score == null || $s == null || Number(score) >= $s)
                     )
-                ),
+                )),
             destroy: () => unsubs.forEach(fn => fn())
         };
     }
@@ -334,6 +353,7 @@ function createSimilarityStore() {
         excludedCategories,
         qImgs,
         pageQImgs,
+        showSameWitness,
         removeQImg,
         selectedRegions,
         propagateRecursionDepth,
@@ -349,9 +369,11 @@ function createSimilarityStore() {
         select,
         addComparedRegions,
         isSelected,
+        isCurrentWitness,
         pageLength,
         createRowStore,
         triggerRefresh,
+        loading,
     };
 }
 

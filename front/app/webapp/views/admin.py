@@ -25,6 +25,7 @@ from app.webapp.models.digitization import Digitization
 from app.webapp.models.treatment import Treatment
 from app.webapp.models.witness import Witness
 from app.config.settings import APP_LANG
+from webapp.utils.iiif import parse_ref
 
 
 ##########################################################
@@ -285,9 +286,7 @@ class TreatmentCreate(AbstractRecordCreate):
         kwargs["user"] = (
             self.request.user if self.request.user.is_authenticated else None
         )
-        kwargs["document_set"] = self.request.GET.get("document_set")
-        kwargs["task_type"] = self.request.GET.get("task_type")
-        kwargs["notify_email"] = self.request.GET.get("notify_email")
+        kwargs["prefill"] = self.request.GET
 
         return kwargs
 
@@ -438,4 +437,14 @@ class DocumentSetView(AbstractRecordView):
     #     return context
 
 
-# TODO RegionExtractionSetList
+class RegionView(LoginRequiredMixin, TemplateView):
+    # f"{APP_NAME}/region/<img_ref>/"
+    template_name = "webapp/region.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        img_ref = self.kwargs["img_ref"]
+        wit = get_object_or_404(Witness, pk=parse_ref(img_ref)["wit"][1])
+        context["img_ref"] = img_ref
+        context["view_title"] = f"{wit}"
+        return context

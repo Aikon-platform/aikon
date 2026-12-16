@@ -12,8 +12,9 @@ from app.webapp.models.utils.functions import get_fieldname
 from app.webapp.models.digitization import Digitization
 from app.webapp.models.region_extraction import RegionExtraction
 from app.similarity.models.similarity_parameters import SimilarityParameters
+from app.similarity import ImgRef
 
-IMG_RE = re.compile(r"^wit(\d+)_(\w{3})(\d+)_(\d+)(?:_([\d.,]+))?\.jpg$")
+IMG_RE = re.compile(r"^wit(\d+)_(\w{3})(\d+)_(\d+)(?:_([-\d.,]+))?\.jpg$")
 
 
 def get_region_digit_id(region_extraction_id: int) -> int | None:
@@ -57,20 +58,18 @@ def get_digit_region_extraction_id(
     return region_extraction.id
 
 
-class ImgRef(NamedTuple):
-    wit: int
-    digit_type: str
-    digit: int
-    page: str
-    bbox: str | None  # None = page-level
-
-
 def add_jpg(img: str) -> str:
     return img if img.endswith(".jpg") else f"{img}.jpg"
 
 
 def norm_bbox(bbox: str | None) -> str | None:
-    return ",".join(c.split(".")[0] for c in bbox.split(",")) if bbox else None
+    """
+    Canonical x,y,w,h: decimals truncated, negative values clamped at 0 (as get_coord_from_annotation)
+    ⚠️ must stay identical to region_key() in the API, which matches these names with the aiiinotate xywh
+    """
+    return (
+        ",".join(str(max(0, int(float(c)))) for c in bbox.split(",")) if bbox else None
+    )
 
 
 def norm_img(ref: ImgRef | str) -> str:
@@ -88,10 +87,12 @@ def norm_ref(ref: str) -> str:
     return ref.replace(".", "").replace(",", "")
 
 
-def parse_img(img: str) -> ImgRef:
+def parse_img(img: str, no_error=False) -> ImgRef | None:
     img = add_jpg(img)
     m = IMG_RE.match(img)
     if not m:
+        if no_error:
+            return None
         raise ValueError(f"Invalid image name: {img}")
     return ImgRef(
         wit=int(m.group(1)),
@@ -113,6 +114,21 @@ class RegionPairTuple(NamedTuple):
     similarity_type: int
     similarity_hash: str
 
+    @classmethod
+    def of(cls, row, q_img: str) -> RegionPairTuple:
+        is_q1 = row.img_1 == q_img
+        return cls(
+            score=row.score,
+            q_img=q_img,
+            s_img=row.img_2 if is_q1 else row.img_1,
+            q_digit=row.digit_1 if is_q1 else row.digit_2,
+            s_digit=row.digit_2 if is_q1 else row.digit_1,
+            category=row.category,
+            category_x=row.category_x or [],
+            similarity_type=row.similarity_type,
+            similarity_hash=row.similarity_hash,
+        )
+
 
 def get_name(fieldname, plural=False):
     fields = {
@@ -124,10 +140,31 @@ def get_name(fieldname, plural=False):
     return get_fieldname(fieldname, fields, plural)
 
 
+def db_misordered(pairs: list[tuple[str, str]]) -> list[bool]:
+    """Pairs whose sides break the pair_ordering constraint under the database collation"""
+    if not pairs:
+        return []
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT b < a FROM unnest(%s::text[], %s::text[]) WITH ORDINALITY AS t(a, b, n) ORDER BY n",
+            list(map(list, zip(*pairs))),
+        )
+        return [s for (s,) in cursor.fetchall()]
+
+
 class RegionPairManager(models.Manager):
+    def orient(self, objs):
+        for obj, misordered in zip(
+            objs, db_misordered([(o.img_1, o.img_2) for o in objs])
+        ):
+            if misordered:
+                obj.swap()
+        return objs
+
     def bulk_update_or_create(self, objs, update_fields, match_fields):
         if not objs:
             return
+        self.orient(objs)
 
         model = self.model
         fields = [
@@ -176,7 +213,7 @@ class RegionPair(models.Model):
         indexes = [
             models.Index(fields=["digit_1", "digit_2"]),
             models.Index(fields=["digit_1", "digit_2", "score"]),
-            models.Index(fields=["img_1", "img_2"]),
+            # models.Index(fields=["img_1", "img_2"]), # redundant because unique constraint on ["img_1", "img_2", "similarity_hash"]
             models.Index(fields=["img_1"]),
             models.Index(fields=["img_2"]),
             models.Index(fields=["category"]),
@@ -221,9 +258,10 @@ class RegionPair(models.Model):
     category_x = ArrayField(models.IntegerField(), null=True, blank=True, default=list)
     """
     Type of similarity.
-    1 =_pair  automatic / computed similarity
+    1 = automatic / computed similarity
     2 = manual similarity
     3 = propagated similarity
+    4 = remapped similarity (bbox corrected after computation, score to recompute)
     """
     similarity_type = models.IntegerField(blank=True, null=True, default=1)
     """
@@ -247,6 +285,12 @@ class RegionPair(models.Model):
             ref1, ref2 = ref2, ref1
         return f"{ref1}-{ref2}" if as_string else (ref1, ref2)
 
+    def swap(self):
+        self.img_1, self.img_2 = self.img_2, self.img_1
+        self.regions_id_1, self.regions_id_2 = self.regions_id_2, self.regions_id_1
+        self.anno_1, self.anno_2 = self.anno_2, self.anno_1
+        self.digit_1, self.digit_2 = self.digit_2, self.digit_1
+
     def clean(self):
         super().clean()
         ref1, ref2 = parse_img(self.img_1), parse_img(self.img_2)
@@ -254,10 +298,7 @@ class RegionPair(models.Model):
         self.digit_1, self.digit_2 = ref1.digit, ref2.digit
 
         if norm_ref(self.img_2) < norm_ref(self.img_1):
-            self.img_1, self.img_2 = self.img_2, self.img_1
-            self.regions_id_1, self.regions_id_2 = self.regions_id_2, self.regions_id_1
-            self.anno_1, self.anno_2 = self.anno_2, self.anno_1
-            self.digit_1, self.digit_2 = self.digit_2, self.digit_1
+            self.swap()
 
     def save(self, validate=False, *args, **kwargs):
         if validate:
@@ -271,37 +312,20 @@ class RegionPair(models.Model):
         return SimilarityParameters.get_params(self.similarity_hash)
 
     def get_info(self, q_img=None, as_json=False) -> RegionPairTuple | dict:
-        if q_img is None:
-            q_img = self.img_1
-        is_q1 = self.img_1 == q_img
-        s_img = self.img_2 if is_q1 else self.img_1
-        q_digit = self.digit_1 if is_q1 else self.digit_2
-        s_digit = self.digit_2 if is_q1 else self.digit_1
+        info = RegionPairTuple.of(self, q_img or self.img_1)
+        return info._asdict() if as_json else info
 
-        info = (
-            self.score,
-            q_img,
-            s_img,
-            q_digit,
-            s_digit,
-            self.category,
-            self.category_x or [],
-            self.similarity_type,
-            self.similarity_hash,
+    @classmethod
+    def build(cls, img_1: str, img_2: str, **fields) -> RegionPair:
+        """Unsaved pair with normalized, ordered names and the digitizations they encode"""
+        img_1, img_2 = cls.order_pair((img_1, img_2), normalize=True)
+        return cls(
+            img_1=img_1,
+            img_2=img_2,
+            digit_1=parse_img(img_1).digit,
+            digit_2=parse_img(img_2).digit,
+            **fields,
         )
-        if as_json:
-            return {
-                "score": info[0],
-                "q_img": info[1],
-                "s_img": info[2],
-                "q_digit": info[3],
-                "s_digit": info[4],
-                "category": info[5],
-                "category_x": info[6],
-                "similarity_type": info[7],
-                "similarity_hash": info[8],
-            }
-        return info
 
     def to_dict(self) -> dict:
         return {

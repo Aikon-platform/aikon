@@ -4,8 +4,7 @@ from django import forms
 
 from app.config.settings import APP_LANG
 from app.similarity.const import MODULE_NAME
-from app.webapp.forms import FormConfig, get_available_models, SubForm
-from webapp.forms import InputSourceForm
+from app.webapp.forms import FormConfig, get_available_models, SubForm, InputSourceForm
 
 AVAILABLE_SIMILARITY_ALGORITHMS = {
     "cosine": (
@@ -34,6 +33,19 @@ class SimilarityForm(InputSourceForm):
         label="Similarity Algorithm"
         if APP_LANG == "en"
         else "Algorithme de similarité",
+    )
+
+    force = forms.BooleanField(
+        required=False,
+        initial=False,
+        label="Recompute all pairs"
+        if APP_LANG == "en"
+        else "Recalculer toutes les paires",
+        help_text=(
+            "By default, only document pairs not yet compared with these parameters are computed"
+            if APP_LANG == "en"
+            else "Par défaut, seules les paires de documents pas encore comparées avec ces paramètres sont calculées"
+        ),
     )
 
     def __init__(self, *args, **kwargs):
@@ -112,6 +124,7 @@ class SimilarityForm(InputSourceForm):
         #     parameters["transpositions"] = ["none", "rot90", "rot270", "hflip", "vflip"]
 
         parameters["source_type"] = self.cleaned_data.get("source_type", "regions")
+        parameters["force"] = bool(self.cleaned_data.get("force"))
 
         return parameters
 
@@ -230,3 +243,18 @@ class SimilarityAlgorithm(Enum):
     @classmethod
     def choices(cls):
         return [(algo.name, algo.config.display_name) for algo in cls]
+
+
+def similarity_query(params: dict) -> dict:
+    """TreatmentForm GET parameters reproducing the hashed parameters of similarity_hash()"""
+    algo = params["algorithm"]
+    query = {
+        "similarity_algorithm": algo,
+        f"similarity_{algo}_feat_net": params["feat_net"],
+    }
+    if algo == "segswap":
+        query |= {
+            "similarity_segswap_cosine_preprocessing": params["segswap_prefilter"],
+            "similarity_segswap_cosine_n_filter": params["segswap_n"],
+        }
+    return query
