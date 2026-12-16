@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("webapp", "0033_region"),
+        ("webapp", "0034_alter_treatment_task_type_regionextraction_region_and_more"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

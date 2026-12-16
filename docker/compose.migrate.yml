@@ -1,7 +1,7 @@
 volumes:
   pgdata:
-    name: docker_pgdata
+    name: aikon_pgdata
     external: true
   mongodata:
-    name: docker_mongodata
+    name: aikon_mongodata
     external: true
