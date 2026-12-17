@@ -35,12 +35,13 @@ RUN apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Check-Date=false upd
 RUN apt install iproute2 -y
 # copy the .env
 COPY "$ENV_PATH" /mirador/.env
-# copy the package.json.
+# copy the package.json and lockfile
 # the cwd on the host server is defined by services.<service-name>.build.context
 COPY ./annotations /mirador
 COPY ./annotations/package.json /mirador/package.json
+COPY ./annotations/package-lock.json /mirador/package-lock.json
 # install dependencies
-RUN npm i;
+RUN npm ci --omit=dev;
 
 RUN chmod +x /mirador/scripts/run_mirador_prod.sh
 
