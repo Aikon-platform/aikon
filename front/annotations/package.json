@@ -16,11 +16,12 @@
     "@dotenvx/dotenvx": ">=1.51.2",
     "http-server": ">=14.1.1",
     "mirador": ">=4.3.0",
-    "mirador-annotation-editor": ">=1.4.1",
+    "mirador-annotation-editor": "1.5.0",
     "parcel": ">=2.16.1"
   },
   "peerDependencies": {
-    "@mui/system": "^9.x"
+    "@mui/system": "^9.x",
+    "@lezer/lr": "1.4.13"
   },
   "devDependencies": {
     "aiiinotate": ">=0.14.0"
