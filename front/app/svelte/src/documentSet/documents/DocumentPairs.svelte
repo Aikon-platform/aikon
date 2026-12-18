@@ -105,9 +105,13 @@
 
 <div class="level-left is-flex is-justify-content-space-between">
     <div class="mr-3" style="width: 30rem">
-        <InputDropdown multiple={true} start={[...$wits]} placeholder={i18n("witnesses", t)} lightDisplay={true}
-                       choicesItems={witnesses.map(w => ({value: w.id, label: shorten(w.title), prefix: `${colorDot(w.color)} #${w.id}`, prefixType: "text"}))}
-                       on:updateValues={e => setWits(e.detail)}/>
+        <InputDropdown
+            multiple={true}
+            start={[...$wits]}
+            placeholder={i18n("witnesses", t)}
+            lightDisplay={true}
+            choicesItems={witnesses.map(w => ({value: w.id, label: shorten(w.title), prefix: `${colorDot(w.color)} #${w.id}`, prefixType: "text"}))}
+            onupdatevalues={setWits}/>
     </div>
     <div class="is-flex is-align-items-center" style="gap: 2rem;">
         <HistogramFilter {bars} selected={$types} toggle={type => toggle(types, type)}/>

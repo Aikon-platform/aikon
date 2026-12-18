@@ -156,9 +156,11 @@
     <div class="level-left is-flex is-justify-content-space-between mb-4">
         <div class="mr-3" style="width: 25rem">
             {#key witnesses.map(w => w.id).join()}
-                <InputDropdown multiple={false} start={[witId]}
-                               choicesItems={witnesses.map(w => ({value: w.id, label: w.title, prefix: dot(w.color), prefixType: "text"}))}
-                               on:updateValues={e => witId = e.detail[0] ?? witId}/>
+                <InputDropdown
+                    multiple={false}
+                    start={[witId]}
+                    choicesItems={witnesses.map(w => ({value: w.id, label: w.title, prefix: dot(w.color), prefixType: "text"}))}
+                    onupdatevalues={(selectedValues) => witId = selectedValues[0] ?? witId}/>
             {/key}
         </div>
         <div class="is-flex is-align-items-center" style="gap: 2rem;">
@@ -204,9 +206,7 @@
     bind:open={modalOpen}
 >
     {#snippet children({ item: currentItem })}
-
-            <RegionTabs item={currentItem}/>
-
-            {/snippet}
+        <RegionTabs item={currentItem}/>
+    {/snippet}
 </RegionModal>
 {/if}

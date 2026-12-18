@@ -119,11 +119,10 @@ async function fetchSimilarityScoreRange() {
 }
 
 const setSimilarityScoreCutoff = (e) => similarityScoreCutoff.set(e.detail);
-const setExcludedCategories = (e) => excludedCategories.set(e.detail);
+const setExcludedCategories = (_excludedCategories) => excludedCategories.set(_excludedCategories);
 const setPropagateRecursionDepth = (e) => propagateRecursionDepth.set(e.detail);
 const setPropagateFilterByRegions = (e) => propagateFilterByRegions.set(e.detail);
-const setComparedRegions = (e) => {
-    const selectedRegionsIds = e.detail;
+const setComparedRegions = (selectedRegionsIds) => {
     const newSelectedRegions = { [currentPageId] : {} }
     Object.keys($comparedRegions).forEach(key => {
         if ( selectedRegionsIds.includes(key) ) {
@@ -150,7 +149,7 @@ const setComparedRegions = (e) => {
                         lightDisplay={true}
                         title={appLang==="fr" ? "Régions sélectionnées" : "Selected regions"}
                         selectAll={true}
-                        on:updateValues={setComparedRegions}
+                        onupdatevalues={setComparedRegions}
                     />
                 {/if}
             </div>
@@ -187,7 +186,7 @@ const setComparedRegions = (e) => {
                             lightDisplay={true}
                             title={appLang==="fr" ? "Catégories masquées" : "Hidden categories"}
                             selectAll={true}
-                            on:updateValues={setExcludedCategories}
+                            onupdatevalues={setExcludedCategories}
                         />
                     </div>
                 </div>

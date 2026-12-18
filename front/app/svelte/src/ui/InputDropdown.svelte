@@ -30,7 +30,7 @@
 -->
 
 <script>
-    import { onMount, onDestroy, createEventDispatcher, getContext } from "svelte";
+    import { onMount, onDestroy, getContext } from "svelte";
 
     import Choices from "choices.js";
     import "choices.js/public/assets/styles/choices.css";
@@ -89,7 +89,8 @@
         lightDisplay = false,
         placeholder = appLang === "fr" ? "Sélectionner une valeur" : "Select a value",
         title = undefined,
-        selectAll = multiple
+        selectAll = multiple,
+        onupdatevalues
     } = $props();
 
     const htmlId = `input-dropdown-select-${window.crypto.randomUUID()}`;
@@ -99,8 +100,6 @@
     const dispatchLockDuration = 250;
 
     const tooltipState = makeTooltipGenericState();
-
-    const dispatch = createEventDispatcher();
 
     /** @type {Choices} defined in `initChoices()` */
     let choicesObj;
@@ -131,7 +130,7 @@
         if ( !_dispatchLock ) {
             newAndOldSelectedValues.set(_selectedValues);
             if ( !newAndOldSelectedValues.same()  ) {
-                dispatch("updateValues", selectedValues);
+                onupdatevalues(selectedValues);
             }
         }
     };
@@ -214,8 +213,8 @@
      *              => `onAddItem` called, once per item in `_choicesItems`. but then, the `selectAllValue===false` branch is called, unlike in the original `onAddItem`
      * => in practice, onAddItem will add all items twice. to mitigate this, when clicking on `Select All`,
      *  - [...new Set()] is used to deduplicate `localSelectedValues`.
-     *  - `dispatchLock` is used to block all the `dispatch("updateValues")` that would be called when adding each individual item to `localSelectedValues`, until all items have been added
-     *  - `bufferedDispatch()` will be triggered when reassigning `selectedValues`. it will `dispatch("updateValues")`, once `dispatchLock` is freed and all items have been added.
+     *  - `dispatchLock` is used to block all the `onupdatevalues()` that would be called when adding each individual item to `localSelectedValues`, until all items have been added
+     *  - `bufferedDispatch()` will be triggered when reassigning `selectedValues`. it will `onupdatevalues()`, once `dispatchLock` is freed and all items have been added.
      * @param {Object} e: the svelte event
      * @param {Choices} _choicesObj
      * @param {DropdownChoiceArray} _choicesItems
@@ -315,7 +314,7 @@
                     : `Only ${maxItemCount} items can be added`
         })
 
-        // reassigning `selectedValues` will trigger a dispatch of `updateValues` (see `bufferedDispatch`)
+        // reassigning `selectedValues` will trigger a `onupdatevalues` (see `bufferedDispatch`)
         choicesTarget.addEventListener("addItem", (e) => {
             selectedValues = onAddItem(e, choicesObj, _choicesItems, selectedValues, selectAllValue, unSelectAllValue)
         });
@@ -344,7 +343,7 @@
         tooltipState.tooltipText = `${selectedValues.length} ${selected[selectedValues.length > 1 ? 'plural' : 'singular']}`;
     })
 
-    /** dispatching of selected elements to the parent component happens when `selectedValues` is updated and `dispatchLock` is set to false. this avoids intermediate calls to `dispatch` when selecting all elements. */
+    /** dispatching of selected elements to the parent component happens when `selectedValues` is updated and `dispatchLock` is set to false. this avoids intermediate calls to `onupdatevalues` when selecting all elements. */
     $effect(() => {
         bufferedDispatch(selectedValues, dispatchLock);
     });

@@ -37,8 +37,8 @@
                         rotate(${overlayRotation}deg)
                         scale(${overlayFlip.map(x => x * (overlayScale / 100)).join()})`);
 
-    const updateFlip = (e) => {
-        const flip = e.detail[0];
+    const updateFlip = (flipData) => {
+        const flip = flipData[0];
         overlayFlip = flip === "hv" ? [-1, -1] : flip === "h" ? [-1, 1] : flip === "v" ? [1, -1] : [1, 1];
     };
 
@@ -83,7 +83,7 @@
                 <InputDropdown choicesItems={flipChoices} start={[]} lightDisplay={true}
                                placeholder={appLang === "fr" ? "Sélectionner" : "Select"}
                                title={appLang === "fr" ? "Basculer" : "Flip"}
-                               on:updateValues={updateFlip}/>
+                               onupdatevalues={updateFlip}/>
 
                 <div class="mt-2 is-flex is-flex-direction-column is-justify-content-center is-align-items-flex-end">
                     <button class="button is-link" onclick={reset}>
