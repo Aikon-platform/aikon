@@ -37,7 +37,8 @@
         mode = "matches",
         coverageData = new Map(),
         isInStemma = false,
-        stemmaStore = null
+        stemmaStore = null,
+        oncellselect
     } = $props();
 
     const matchLevel = d3.scaleThreshold([1, 11, 26, 51], [0, 0, 1 / 3, 2 / 3, 1]);
@@ -48,7 +49,8 @@
     };
 
 
-    const dispatch = createEventDispatcher();
+    // const dispatch = createEventDispatcher();
+    // let { cellselect }= $props()
 
     const t = {
         score: {en: "Score", fr: "Score"},
@@ -212,7 +214,7 @@
                 .on("click", (event, d) => {
                     selectedCell = {row: d.y, col: d.x, doc1: d.doc1, doc2: d.doc2};
                     updateSelection();
-                    dispatch("cellselect", selectedCell);
+                    oncellselect(selectedCell);
                 })
                 .on("contextmenu", (event, d) => {
                     if (isInStemma && stemmaStore) openContextMenu(event, d);

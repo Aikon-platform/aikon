@@ -51,8 +51,8 @@
         ? buildMatchesForAnchor(selectedCell.doc1, [selectedCell.doc2], null, false, true)
         : { matches: [], columns: [] });
 
-    function handleCellSelect(e) {
-        selectedCell = e.detail;
+    function handleCellSelect(cell) {
+        selectedCell = cell;
     }
 
     function handleScatterClick(e) {
@@ -96,7 +96,7 @@
                 docStats={$filteredDocStats.scoreCount}
                 imageCountMap={$imageCountMap}
                 mode={viewMode}
-                on:cellselect={handleCellSelect}
+                oncellselect={handleCellSelect}
                 {coverageData}
             />
         </div>
