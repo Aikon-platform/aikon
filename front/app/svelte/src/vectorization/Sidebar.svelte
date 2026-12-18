@@ -1,31 +1,30 @@
 <script>
-    import { createEventDispatcher } from "svelte";
-
-    const dispatcher = createEventDispatcher();
-
-    let color = "";
-    let strokeWidth = "";
+    let color = $state("");
+    let strokeWidth = $state("");
 
     const colors = ["red", "green", "blue", "yellow", "black"];
     const strokeWidths = ["1", "2", "3", "4", "5"];
 
+    /**
+     * NOTE: updateColor, updateStrokeWidth, deleteElement are unused?
+     */
     function updateColor(event) {
-        dispatcher("updateElement", { property: "stroke", value: event.target.value });
+        onupdateelement({property: "stroke", value: event.target.value });
     }
 
     function updateStrokeWidth(event) {
-        dispatcher("updateElement", { property: "stroke-width", value: event.target.value });
+        onupdateelement({ property: "stroke-width", value: event.target.value });
     }
 
     function deleteElement() {
-        dispatcher("updateElement", { property: "remove" });
+        onupdateelement({ property: "remove" });
     }
 </script>
 
 <div>
     <label>
         Color:
-        <select on:change={updateColor} bind:value={color}>
+        <select onchange={updateColor} bind:value={color}>
             <option value="" disabled>Select color</option>
             {#each colors as col}
                 <option value={col}>{col}</option>
@@ -34,12 +33,12 @@
     </label>
     <label>
         Stroke Width:
-        <select on:change={updateStrokeWidth} bind:value={strokeWidth}>
+        <select onchange={updateStrokeWidth} bind:value={strokeWidth}>
             <option value="" disabled>Select stroke width</option>
             {#each strokeWidths as sw}
                 <option value={sw}>{sw}</option>
             {/each}
         </select>
     </label>
-    <button on:click={deleteElement}>Delete Element</button>
+    <button onclick={deleteElement}>Delete Element</button>
 </div>
