@@ -142,7 +142,7 @@
                     documents={friezeDocuments}
                     startImageId={$selectedFriezeImage?.imageId ?? null}
                     baseDocId={$selectedFriezeImage?.baseDocId ?? null}
-                    on:anchorselect={e => selectedFriezeImage.set(e.detail)}
+                    onanchorselect={image => selectedFriezeImage.set(image)}
                 />
             {/if}
         </div>
@@ -163,8 +163,11 @@
     {#snippet bottomLeftScroll()}
         <div>
             {#if layout.bottomLeft === "matches"}
-                <Matches matches={$matches.matches} columns={$matches.columns} isInStemma={$selectedViz === "spatialFrieze"}
-                         pairCat={$pairCat} {clusterStore} on:anchorselect={e => selectedFriezeImage.set(e.detail)}/>
+                <Matches matches={$matches.matches}
+                    columns={$matches.columns}
+                    isInStemma={$selectedViz === "spatialFrieze"}
+                    pairCat={$pairCat} {clusterStore}
+                    onanchorselect={image => selectedFriezeImage.set(image)}/>
             {/if}
         </div>
     {/snippet}

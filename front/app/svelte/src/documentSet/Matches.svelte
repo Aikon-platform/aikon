@@ -1,5 +1,4 @@
 <script>
-    import { createEventDispatcher } from "svelte";
     import RegionCard from "../regions/RegionCard.svelte";
     import RegionModal from "../regions/modal/RegionModal.svelte";
     import PageView from "../regions/modal/PageView.svelte";
@@ -31,13 +30,11 @@
         isInStemma = false,
         hideEmpty = false,
         clusterStore,
-        pairCat = () => null
+        pairCat = () => null,
+        onanchorselect
     } = $props();
 
-
-    const dispatch = createEventDispatcher();
     const baseUrl = window.location.origin;
-
 
     const rowPairs = row => {
         const anchor = row[0]?.images?.[0];
@@ -98,7 +95,13 @@
         e.preventDefault();
         menu = {
             open: true, x: e.clientX, y: e.clientY,
-            items: [{ label: i18n("setAnchor", t), icon: "anchor", action: () => dispatch("anchorselect", { imageId: img.id, baseDocId: doc.id }) }]
+            items: [{
+                label: i18n("setAnchor", t),
+                icon: "anchor",
+                action: () => onanchorselect({
+                    imageId: img.id,
+                    baseDocId: doc.id
+                }) }]
         };
     }
 
@@ -131,20 +134,26 @@
                 {#if cell}
                     {#each cell.images as img, k}
                         <div class="is-flex is-flex-wrap-wrap is-flex-direction-column is-align-content-center"
-                             oncontextmenu={e => onCardContextMenu(e, img, cell.doc)}>
-                            <RegionCard item={img} height={cardHeight} borderColor={cell.doc.color}
-                                        borderWidth={img.id === cell.bestImageId ? 7 : 4}
-                                        index={cell.indices[k]} selectable={false} copyable={false}
-                                        on:openModal={handleOpenModal}>
+                             oncontextmenu={e => onCardContextMenu(e, img, cell.doc)}
+                             role="tooltip"
+                        >
+                            <RegionCard
+                                item={img}
+                                height={cardHeight}
+                                borderColor={cell.doc.color}
+                                borderWidth={img.id === cell.bestImageId ? 7 : 4}
+                                index={cell.indices[k]}
+                                selectable={false}
+                                copyable={false}
+                                on:openModal={handleOpenModal}
+                            >
                                 {#snippet actions()}
-
-                                        {#if img.id === anchorImageId}
-                                            <span class="tag button is-unclickable p-0" title={i18n("anchor", t)}>
-                                                <i class="fa-solid fa-anchor"></i>
-                                            </span>
-                                        {/if}
-
-                                                                    {/snippet}
+                                    {#if img.id === anchorImageId}
+                                        <span class="tag button is-unclickable p-0" title={i18n("anchor", t)}>
+                                            <i class="fa-solid fa-anchor"></i>
+                                        </span>
+                                    {/if}
+                                {/snippet}
                             </RegionCard>
                             {#if img.canvas}
                                 <div class="is-size-7 has-text-grey has-text-centered">

@@ -34,6 +34,7 @@ Propagation logic:
         documents,
         startImageId = null,
         baseDocId = null,
+        onanchorselect
     } = $props();
 
     let startFromImage = false;
@@ -85,7 +86,12 @@ Propagation logic:
         const isAnchor = node.docId === baseDocId && node.imageId === startImageId;
         stemmaMenu.openNodeMenu(e, node, [
             { label: i18n("openModal", t), icon: "expand", disabled: noImg, action: () => openImg(node) },
-            { label: i18n("setAnchor", t), icon: "anchor", disabled: noImg || isAnchor, action: () => dispatch("anchorselect", { imageId: node.imageId, baseDocId: node.docId }) },
+            {
+                label: i18n("setAnchor", t),
+                icon: "anchor",
+                disabled: noImg || isAnchor,
+                action: () => onanchorselect({ imageId: node.imageId, baseDocId: node.docId })
+            },
         ]);
     }
 
@@ -391,9 +397,11 @@ Propagation logic:
 </div>
 
 <RegionModal items={visibleRegions} bind:currentIndex={clickedRegionIdx} bind:open={modalOpen} on:navigate={handleNavigate}>
-    <svelte:fragment let:item={currentItem}>
-        <RegionTabs item={currentItem}/>
-    </svelte:fragment>
+    {#snippet children({ item: currentItem })}
+
+           <RegionTabs item={currentItem}/>
+
+   {/snippet}
 </RegionModal>
 
 <RightClick bind:open={$menu.open} x={$menu.x} y={$menu.y} items={$menu.items}/>
