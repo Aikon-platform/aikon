@@ -143,8 +143,7 @@
     }
 </script>
 
-<div class="cell" style="background-color: red;">
-    { index }
+<div class="cell">
     <RegionCard
         {item}
         height={140}
