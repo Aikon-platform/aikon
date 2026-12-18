@@ -13,7 +13,6 @@ Propagation logic:
 -->
 
 <script>
-    import { createEventDispatcher } from "svelte";
     import {RegionItem} from "../../regions/types.js";
     import RegionModal from "../../regions/modal/RegionModal.svelte";
     import PageView from "../../regions/modal/PageView.svelte";
@@ -39,7 +38,6 @@ Propagation logic:
 
     let startFromImage = false;
 
-    const dispatch = createEventDispatcher();
     const { edges, nodePositions, nodeTitles, updateNodeTitle, updateEdgeLabel, addEdge } = stemmaStore;
 
     const interaction = createStemmaInteraction(stemmaStore);
