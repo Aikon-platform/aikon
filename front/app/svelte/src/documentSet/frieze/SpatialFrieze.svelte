@@ -426,6 +426,8 @@
             </label>
         </div>
         <div class="doc-selector">
+            <!-- NOTE : sometimes, a each_key_duplicate occurs here (in StemmaBuilder, when switching from "Full document set" to "Selected documents")
+                i think this is a problem of the data of the docset -->
             {#each documents as node (node.id)}
                 {@const title = $nodeTitles[node.id] || node.title}
                 {@const isEmpty = $documentNodes.get(node.id).images.length === 0}
