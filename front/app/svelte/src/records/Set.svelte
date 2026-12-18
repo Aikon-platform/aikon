@@ -2,7 +2,7 @@
     import Item from "./Item.svelte";
 	import Modal from "../Modal.svelte";
     import {appLang, appName} from "../constants.js";
-    import { showMessage } from "../utils";
+    import { showMessage } from "../utils.svelte";
     import { csrfToken } from "../constants.js";
 
     export let item;
