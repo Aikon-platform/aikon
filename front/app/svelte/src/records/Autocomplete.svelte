@@ -1,5 +1,4 @@
 <script>
-    import { createEventDispatcher } from "svelte";
     import { appLang } from "../constants.js";
 
     /**
@@ -27,7 +26,6 @@
     // TODO when emptying field, reset selectedIndex + selected ID
     // TODO when clicking once on the option to select, make autocomplete list disappear
 
-    const dispatch = createEventDispatcher();
 
     $effect.pre(() => {
         if (inputValue.length > 0) {
@@ -40,7 +38,7 @@
             isOpen = false;
             if (selectedItem) {
                 selectedItem = null;
-                dispatch("select", { id: null, label: "" });
+                onelselect({ id: null, label: "" });
             }
         }
     });
@@ -66,7 +64,7 @@
         inputValue = item.label;
         selectedItem = item;
         isOpen = false;
-        dispatch("select", item);
+        onelselect(item);
     }
 </script>
 

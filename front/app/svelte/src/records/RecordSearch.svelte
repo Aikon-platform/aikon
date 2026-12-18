@@ -17,8 +17,12 @@
         return field.type.includes("ChoiceField") && field.choices.length > 5;
     }
 
-    function handleSelect(field, event) {
-        formData[field.name] = event.detail.id;
+    /**
+     * @param {object} field
+     * @param {{ id: string?, label: string }} el
+     */
+    function handleSelect(field, el) {
+        formData[field.name] = el.id;
     }
 
     const _isMulti = field => field.type.includes("Multiple");
@@ -56,9 +60,11 @@
                             <div class="control has-icons-right column is-9">
                                 {#if field.type.includes("ChoiceField")}
                                     {#if isAutocomplete(field)}
-                                        <Autocomplete items={field.choices}
-                                            name={field.name} id={field.name}
-                                            on:select={(event) => handleSelect(field, event)}
+                                        <Autocomplete
+                                            items={field.choices}
+                                            name={field.name}
+                                            id={field.name}
+                                            onelselect={(el) => handleSelect(field, el)}
                                         />
                                     {:else}
                                         {@const isMulti = _isMulti(field)}
