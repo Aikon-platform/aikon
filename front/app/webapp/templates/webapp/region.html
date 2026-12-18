@@ -23,5 +23,9 @@
 <script>
     const imgRef = "{{ img_ref }}";
 </script>
-<script type="module" src="{% static 'svelte/regionView/region.js' %}"></script>
+{% if MODE == "dev" %}
+    <script type="module" src="http://localhost:5173/src/regions/region.js"></script>
+{% else %}
+    <script type="module" src="{% static 'svelte/regionView/region.js' %}"></script>
+{% endif %}
 {% endblock %}

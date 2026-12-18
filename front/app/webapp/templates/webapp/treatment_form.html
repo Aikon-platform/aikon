@@ -114,7 +114,13 @@
 {% endblock %}
 
 {% block extra_js %}
-    {% if user.is_superuser %}<script src="{% static 'svelte/remapPreview.js' %}"></script>{% endif %}
+    {% if user.is_superuser %}
+        {% if MODE == "dev" %}
+            <script type="module" src="http://localhost:5173/src/remap/remap-preview.js"></script>
+        {% else %}
+            <script type="module" src="{% static 'svelte/remapPreview.js' %}"></script>
+        {% endif %}
+    {% endif %}
     {{ form.local_tasks|json_script:"local-tasks" }}
     <script>
         document.addEventListener("DOMContentLoaded", function () {

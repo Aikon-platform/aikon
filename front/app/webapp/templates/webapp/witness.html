@@ -21,6 +21,9 @@
     const editUrl = "{{ witness.edit_url }}";
     const isValidated = {% if is_validated %}true{% else %}false{% endif %};
 </script>
-
-<script type="module" src="{% static 'svelte/witnessView/witness.js' %}"></script>
+{% if MODE == "dev" %}
+    <script type="module" src="http://localhost:5173/src/witness/witness.js"></script>
+{% else %}
+    <script type="module" src="{% static 'svelte/witnessView/witness.js' %}"></script>
+{% endif %}
 {% endblock %}
