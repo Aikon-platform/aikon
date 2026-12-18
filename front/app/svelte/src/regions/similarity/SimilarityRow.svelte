@@ -199,7 +199,8 @@
             <InputToggle
                 toggleLabel={i18n("showSameWitness", t)}
                 start={$showSameWitness}
-                on:updateChecked={e => showSameWitness.set(e.detail)}/>
+                onupdatechecked={checked => showSameWitness.set(checked)}
+            />
         {/if}
     {/snippet}
 

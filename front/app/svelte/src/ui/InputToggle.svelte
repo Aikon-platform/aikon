@@ -6,7 +6,7 @@
     - resetting is done by getting the `resetTrigger` context which holds a writable store, subscribing to it, and when it updates, triggering `resetInputCheckbox`
 -->
 <script>
-    import { createEventDispatcher, getContext } from "svelte";
+    import { getContext } from "svelte";
 
     ///////////////////////////////////////////
 
@@ -21,10 +21,9 @@
      */
 
     /** @type {Props} */
-    let { toggleLabel, start = false, buttonDisplay = false } = $props();
+    let { toggleLabel, start = false, buttonDisplay = false, onupdatechecked } = $props();
 
     const htmlId = `input-toggle-${window.crypto.randomUUID()}`;
-    const dispatch = createEventDispatcher();
 
     const resetTriggerContext = getContext("resetTrigger");
     const unsub = resetTriggerContext?.subscribe(resetInputCheckbox);
@@ -35,7 +34,7 @@
     // update state and dispatch new value
     function setChecked(value) {
         isChecked = value;
-        dispatch("updateChecked", isChecked);
+        onupdatechecked(isChecked);
     };
 
     function resetInputCheckbox() {

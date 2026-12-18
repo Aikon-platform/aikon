@@ -126,7 +126,7 @@ Propagation logic:
         return c !== 0 ? c < 0 : ia < ib;
     }
 
-    const handleNavigate = (e) => clickedRegionIdx = e.detail.index ?? 0;
+    const handleNavigate = ({ index, item }) => clickedRegionIdx = index ?? 0;
 
     const pairIndex = $derived.by(() => {
         const idx = new Map();
@@ -385,14 +385,18 @@ Propagation logic:
             </g>
         </svg>
         <div class="toggle-btn">
-            <InputToggle toggleLabel={i18n("startFromImage", t)} start={startFromImage} on:updateChecked={e => startFromImage = e.detail}/>
+            <InputToggle toggleLabel={i18n("startFromImage", t)} start={startFromImage} onupdatechecked={checked => startFromImage = checked}/>
         </div>
     {:else}
         <p class="has-text-grey is-size-6 p-3 mb-3">{i18n("select", t)}</p>
     {/if}
 </div>
 
-<RegionModal items={visibleRegions} bind:currentIndex={clickedRegionIdx} bind:open={modalOpen} on:navigate={handleNavigate}>
+<RegionModal
+    items={visibleRegions}
+    bind:currentIndex={clickedRegionIdx}
+    bind:open={modalOpen}
+>
     {#snippet children({ item: currentItem })}
 
            <RegionTabs item={currentItem}/>

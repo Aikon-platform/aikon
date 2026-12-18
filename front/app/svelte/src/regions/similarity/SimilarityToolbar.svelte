@@ -121,7 +121,7 @@ async function fetchSimilarityScoreRange() {
 const setSimilarityScoreCutoff = (v) => similarityScoreCutoff.set(v);
 const setExcludedCategories = (_excludedCategories) => excludedCategories.set(_excludedCategories);
 const setPropagateRecursionDepth = (v) => propagateRecursionDepth.set(v);
-const setPropagateFilterByRegions = (e) => propagateFilterByRegions.set(e.detail);
+const setPropagateFilterByRegions = (checked) => propagateFilterByRegions.set(checked);
 const setComparedRegions = (selectedRegionsIds) => {
     const newSelectedRegions = { [currentPageId] : {} }
     Object.keys($comparedRegions).forEach(key => {
@@ -193,7 +193,7 @@ const setComparedRegions = (selectedRegionsIds) => {
                 <div class="ctrl-input">
                     <InputToggle toggleLabel={appLang === "en" ? "From same document" : "Dans le même document"}
                                  start={$showSameWitness} buttonDisplay={true}
-                                 on:updateChecked={e => showSameWitness.set(e.detail)}/>
+                                 onupdatechecked={checked => showSameWitness.set(checked)}/>
                 </div>
             </div>
         </div>
@@ -218,7 +218,7 @@ const setComparedRegions = (selectedRegionsIds) => {
                     </div>
                     <div class="ctrl-input">
                         <InputToggle toggleLabel={appLang === "en" ? "Filter by region" : "Filtrer par région"}
-                             on:updateChecked={setPropagateFilterByRegions}
+                             onupdatechecked={setPropagateFilterByRegions}
                              start={$propagateFilterByRegions}
                              buttonDisplay={true}
                         />

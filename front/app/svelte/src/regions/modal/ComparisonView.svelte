@@ -63,10 +63,10 @@
         {/if}
     </div>
     <div class="is-flex is-align-items-center is-justify-content-center is-gap-2 m-auto">
-        <InputToggle start={false} buttonDisplay={true} on:updateChecked={(e) => overlay = e.detail}
+        <InputToggle start={false} buttonDisplay={true} onupdatechecked={(checked) => overlay = checked}
                      toggleLabel={i18n("overlay", t)}/>
         {#if !overlay}
-            <InputToggle toggleLabel={i18n("toPageView", t)} start={fullPage} on:updateChecked={e => fullPage = e.detail}/>
+            <InputToggle toggleLabel={i18n("toPageView", t)} start={fullPage} onupdatechecked={checked => fullPage = checked}/>
         {/if}
         {#await pairInfo then [, , , , , category, users, similarityType, similarityHash]}
             <PairCategoryToolbar {qImg} {sImg} {category} users={users ?? []} {similarityType} {similarityHash}/>

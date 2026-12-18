@@ -254,7 +254,7 @@
             <hr>
 
             <InputToggle toggleLabel={i18n("hideEmpty", t)}
-                on:updateChecked={(e) => { $hideEmpty = e.detail }}
+                onupdatechecked={checked => { $hideEmpty = checked }}
                 start={$hideEmpty}
                 buttonDisplay={true}
             />

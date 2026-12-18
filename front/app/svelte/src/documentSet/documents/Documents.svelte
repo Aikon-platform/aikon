@@ -144,7 +144,7 @@
             <InputToggle start={scoreFilter}
                 buttonDisplay={true}
                 toggleLabel={i18n("scoreFilter", t)}
-                on:updateChecked={e => scoreFilter = e.detail}
+                onupdatechecked={checked => scoreFilter = checked}
             />
         </div>
     </div>

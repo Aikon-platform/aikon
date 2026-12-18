@@ -1,5 +1,5 @@
 <script>
-    import {onMount, onDestroy, createEventDispatcher} from "svelte";
+    import {onMount, onDestroy} from "svelte";
     import {closeModal, refToIIIF, i18n, sendTo} from "../../utils.svelte.js";
     import {appName} from "../../constants.js";
     import NavigationArrow from "../../ui/NavigationArrow.svelte";
@@ -23,11 +23,11 @@
         active = false,
         scatterData = null,
         navState = $bindable(null),
-        pairCat = () => null
+        pairCat = () => null,
+        onmodalnavigate,
+        onmodalclose
     } = $props();
     let fullPage = $state(false);
-
-    const dispatch = createEventDispatcher();
 
     const t = {
         score: {en: "Score", fr: "Score"},
@@ -120,7 +120,7 @@
         } else {
             navState.idx2 = (navState.idx2 + delta + navLimits.max2) % navLimits.max2;
         }
-        dispatch("navigate", navState);
+        onmodalnavigate(navState);
     }
 
     function handleKeydown(e) {
@@ -136,7 +136,7 @@
     }
 
     function handleClose() {
-        dispatch("close");
+        onmodalclose();
     }
 
     onMount(() => window.addEventListener("keydown", handleKeydown));
@@ -184,7 +184,7 @@
                                             <span>
                                                 <InputToggle toggleLabel={i18n("toPageView", t)}
                                                     start={fullPage}
-                                                    on:updateChecked={e => fullPage = e.detail}
+                                                    onupdatechecked={checked => fullPage = checked}
                                                 />
                                             </span>
                                         {/if}
