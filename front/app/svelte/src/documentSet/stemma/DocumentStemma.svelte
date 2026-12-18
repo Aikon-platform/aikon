@@ -69,13 +69,19 @@
     }
 
 
-    function saveTitle({ detail }) {
-        if (detail.value) updateNodeTitle(editingNode.id, detail.value);
+    /**
+     * TODO: saveTitle and saveEdge are duplicted in DocumentStemma and ImageStemma => mutualize
+     */
+
+    /** @param {string} modalTitle */
+    function saveTitle(modalTitle) {
+        if (modalTitle) updateNodeTitle(editingNode.id, modalTitle);
         editingNode = null;
     }
 
-    function saveEdge({ detail }) {
-        updateEdgeLabel(editingEdge.source.id, editingEdge.target.id, detail.value);
+    /** @param {string} edgeLabel */
+     function saveEdge(edgeLabel) {
+        updateEdgeLabel(editingEdge.source.id, editingEdge.target.id, edgeLabel);
         editingEdge = null;
     }
 
@@ -162,11 +168,21 @@
 <RightClick bind:open={$menu.open} x={$menu.x} y={$menu.y} items={$menu.items}/>
 
 {#key editingNode}
-    <StemmaModalEditor type="node" target={editingNode} on:save={saveTitle} on:close={() => editingNode = null}/>
+    <StemmaModalEditor
+        type="node"
+        target={editingNode}
+        onmodalsave={saveTitle}
+        onmodalclose={() => editingNode = null}
+    />
 {/key}
 
 {#key editingEdge}
-    <StemmaModalEditor type="edge" target={editingEdge} on:save={saveEdge} on:close={() => editingEdge = null}/>
+    <StemmaModalEditor
+        type="edge"
+        target={editingEdge}
+        onmodalsave={saveEdge}
+        onmodalclose={() => editingEdge = null}
+    />
 {/key}
 
 <style>

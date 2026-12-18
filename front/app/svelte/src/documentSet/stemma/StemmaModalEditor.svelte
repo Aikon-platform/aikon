@@ -1,5 +1,4 @@
 <script>
-    import { createEventDispatcher } from "svelte";
     import { i18n } from "../../utils.svelte.js";
 
     /**
@@ -9,13 +8,12 @@
      */
 
     /** @type {Props} */
-    let { type, target = null } = $props();
+    let { type, target = null, onmodalclose, onmodalsave } = $props();
 
     let value = $state(type === "node" ? (target?.title ?? "") : (target?.label ?? ""));
 
-    const dispatch = createEventDispatcher();
-    const close = () => dispatch("close");
-    const save = () => dispatch("save", { value: value.trim() });
+    const close = () => onmodalclose();
+    const save = () => onmodalsave(value.trim());
     const onKey = e => { if (e.key === "Enter") save(); if (e.key === "Escape") close(); };
 
     const t = {
