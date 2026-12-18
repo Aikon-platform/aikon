@@ -15,15 +15,11 @@ Propagation logic:
 <script>
     import {RegionItem} from "../../regions/types.js";
     import RegionModal from "../../regions/modal/RegionModal.svelte";
-    import PageView from "../../regions/modal/PageView.svelte";
-    import RegionCard from "../../regions/RegionCard.svelte";
     import RightClick from "../../ui/RightClick.svelte";
     import InputToggle from "../../ui/InputToggle.svelte";
     import StemmaModalEditor from "./StemmaModalEditor.svelte";
-    import Tabs from "../../ui/Tabs.svelte";
     import { i18n } from "../../utils.svelte.js";
     import { createStemmaInteraction, createStemmaMenu } from "./stemmaInteraction.js";
-    import QueryExpansionView from "../../regions/modal/QueryExpansionView.svelte";
     import RegionTabs from "../../regions/modal/RegionTabs.svelte";
 
     let {
