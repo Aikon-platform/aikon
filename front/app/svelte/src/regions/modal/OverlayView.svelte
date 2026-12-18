@@ -62,23 +62,23 @@
             <div class="toolbar-controls is-flex is-flex-direction-column is-align-items-start is-justify-content-center">
                 <InputSlider minVal={0} maxVal={1} start={0.5} emitOnUpdate={true}
                              title={appLang === "fr" ? "Opacité" : "Opacity"}
-                             on:updateSlider={(e) => overlayOpacity = e.detail}/>
+                             onupdateslider={(v) => overlayOpacity = v}/>
 
                 <InputSlider minVal={0} maxVal={360} start={0} step={1} emitOnUpdate={true}
                              title="Rotation"
-                             on:updateSlider={(e) => overlayRotation = e.detail}/>
+                             onupdateslider={(v) => overlayRotation = v}/>
 
                 <InputSlider minVal={0} maxVal={200} start={100} step={1} emitOnUpdate={true}
                              title={appLang === "fr" ? "Redimensionner" : "Scale"}
-                             on:updateSlider={(e) => overlayScale = e.detail}/>
+                             onupdateslider={(v) => overlayScale = v}/>
 
                 <InputSlider minVal={-100} maxVal={100} start={0} step={1} emitOnUpdate={true}
                              title={appLang === "fr" ? "Translation horizontale" : "Horizontal translate"}
-                             on:updateSlider={(e) => overlayTranslate = [e.detail, overlayTranslate[1]]}/>
+                             onupdateslider={(v) => overlayTranslate = [v, overlayTranslate[1]]}/>
 
                 <InputSlider minVal={-100} maxVal={100} start={0} step={1} emitOnUpdate={true}
                              title={appLang === "fr" ? "Translation verticale" : "Vertical translate"}
-                             on:updateSlider={(e) => overlayTranslate = [overlayTranslate[0], e.detail]}/>
+                             onupdateslider={(v) => overlayTranslate = [overlayTranslate[0], v]}/>
 
                 <InputDropdown choicesItems={flipChoices} start={[]} lightDisplay={true}
                                placeholder={appLang === "fr" ? "Sélectionner" : "Select"}

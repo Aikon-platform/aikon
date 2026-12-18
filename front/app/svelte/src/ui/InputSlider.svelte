@@ -33,7 +33,7 @@
         better set min and max first way above expected start value
 -->
 <script>
-    import { onMount, onDestroy, createEventDispatcher, getContext, mount } from "svelte";
+    import { onMount, onDestroy, getContext, mount } from "svelte";
 
     import "nouislider/dist/nouislider.css";
     import noUiSlider from "nouislider";
@@ -62,10 +62,10 @@
         step = undefined,
         roundTo = 2,
         title = "",
-        emitOnUpdate = false
+        emitOnUpdate = false,
+        onupdateslider
     } = $props();
 
-    const dispatch = createEventDispatcher();
     const sliderHtmlId = `slider-${crypto.randomUUID()}`;
     const isRange = Array.isArray(start) && start.length === 2 && start.every(n => !isNaN(parseFloat(n)));  // true if number, number
 
@@ -121,7 +121,7 @@
         if (caller === "set" || emitOnUpdate) {
             if (!valuesEqual(val, prevValue)) {
                 prevValue = val;
-                dispatch("updateSlider", val);
+                onupdateslider(val);
             }
         }
     }

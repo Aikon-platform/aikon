@@ -118,9 +118,9 @@ async function fetchSimilarityScoreRange() {
         })
 }
 
-const setSimilarityScoreCutoff = (e) => similarityScoreCutoff.set(e.detail);
+const setSimilarityScoreCutoff = (v) => similarityScoreCutoff.set(v);
 const setExcludedCategories = (_excludedCategories) => excludedCategories.set(_excludedCategories);
-const setPropagateRecursionDepth = (e) => propagateRecursionDepth.set(e.detail);
+const setPropagateRecursionDepth = (v) => propagateRecursionDepth.set(v);
 const setPropagateFilterByRegions = (e) => propagateFilterByRegions.set(e.detail);
 const setComparedRegions = (selectedRegionsIds) => {
     const newSelectedRegions = { [currentPageId] : {} }
@@ -161,7 +161,7 @@ const setComparedRegions = (selectedRegionsIds) => {
                             maxVal={similarityScoreRange[1]}
                             start={defaultSimilarityScoreCutoff || similarityScoreRange[0]}
                             roundTo={3}
-                            on:updateSlider={setSimilarityScoreCutoff}
+                            onupdateslider={setSimilarityScoreCutoff}
                         />
                     {/if}
                 {/await}
@@ -213,7 +213,7 @@ const setComparedRegions = (selectedRegionsIds) => {
                             maxVal={allowedPropagateDepthRange[1]}
                             start={$propagateRecursionDepth}
                             step={1}
-                            on:updateSlider={setPropagateRecursionDepth}
+                            onupdateslider={setPropagateRecursionDepth}
                         />
                     </div>
                     <div class="ctrl-input">
