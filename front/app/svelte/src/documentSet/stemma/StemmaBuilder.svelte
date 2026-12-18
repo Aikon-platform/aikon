@@ -228,7 +228,7 @@
                     mode={viewMode}
                     {coverageData}
                     isInStemma={true} {stemmaStore}
-                    on:cellselect={e => selectedCell.set(e.detail)}
+                    oncellselect={cell => selectedCell.set(cell)}
                 />
             {:else if layout.right === "frieze"}
                 <SpatialFrieze
