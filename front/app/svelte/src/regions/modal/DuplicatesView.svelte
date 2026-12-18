@@ -68,7 +68,7 @@
         if (data) preview = { q: qImg, s: img, ...data };
     }
 
-    function onMerged({ detail: { kept } }) {
+    function onMerged({ kept }) {
         preview = null;
         similarityStore.triggerRefresh();
         setModalAnchor(RegionItem.fromImg(kept));
@@ -77,7 +77,7 @@
 </script>
 
 {#if preview}
-    <MergeOverlay {...preview} on:merged={onMerged} on:cancel={() => preview = null}/>
+    <MergeOverlay {...preview} onmerged={onMerged} on:cancel={() => preview = null}/>
 {:else}
     <div class="columns m-0">
         <div class="column is-4">

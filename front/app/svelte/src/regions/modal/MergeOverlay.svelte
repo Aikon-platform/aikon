@@ -1,5 +1,4 @@
 <script>
-    import { createEventDispatcher } from "svelte";
     import { appName } from "../../constants.js";
     import { i18n, sendTo, showMessage } from "../../utils.svelte.js";
     import { RegionItem } from "../types.js";
@@ -24,10 +23,10 @@
         keep = $bindable(),
         iou = null,
         deletion = null,
-        conflicts = []
+        conflicts = [],
+        onmerged
     } = $props();
 
-    const dispatch = createEventDispatcher();
     const t = {
         chooseKept: { en: "Select the region to keep", fr: "Sélectionnez la région à conserver" },
         otherPage: { en: "different pages", fr: "pages différentes" },
@@ -65,7 +64,7 @@
         );
         const data = await sendTo(`${appName}/similarity/merge-regions`,
             { keep, drop, categories, delete_drop: deleteDrop }, i18n("networkPb", t));
-        if (data) dispatch("merged", data);
+        if (data) onmerged(data);
     }
 </script>
 
