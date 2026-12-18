@@ -85,8 +85,8 @@
 
 
 
-    const handleOpenModal = (e) => {
-        modalIndex = e.detail.index ?? 0;
+    const handleOpenModal = (modalIndex) => {
+        modalIndex = modalIndex ?? 0;
         modalOpen = true;
     };
 
@@ -145,7 +145,7 @@
                                 index={cell.indices[k]}
                                 selectable={false}
                                 copyable={false}
-                                on:openModal={handleOpenModal}
+                                onopenmodal={handleOpenModal}
                             >
                                 {#snippet actions()}
                                     {#if img.id === anchorImageId}
@@ -190,9 +190,13 @@
                                     <div class="is-flex is-flex-wrap-wrap is-flex-direction-column is-align-content-center pt-2">
                                         {#each cell.images as img, k}
                                             <div oncontextmenu={e => onCardContextMenu(e, img, cell.doc)}>
-                                                <RegionCard item={img} height={cardHeight} index={cell.indices[k]}
-                                                            selectable={false} copyable={false}
-                                                            on:openModal={handleOpenModal}/>
+                                                <RegionCard
+                                                    item={img}
+                                                    height={cardHeight}
+                                                    index={cell.indices[k]}
+                                                    selectable={false} copyable={false}
+                                                    onopenmodal={handleOpenModal}
+                                                />
                                                 {#if img.canvas}
                                                     <div class="is-size-7 has-text-grey has-text-centered mb-1">
                                                         Page {img.canvas}
@@ -221,7 +225,11 @@
 
 <RightClick bind:open={menu.open} x={menu.x} y={menu.y} items={menu.items}/>
 
-<RegionModal items={modalItems} bind:currentIndex={modalIndex} bind:open={modalOpen}>
+<RegionModal
+    items={modalItems}
+    bind:currentIndex={modalIndex}
+    bind:open={modalOpen}
+>
     {#snippet children({ item: currentItem })}
 
             <RegionTabs item={currentItem}/>

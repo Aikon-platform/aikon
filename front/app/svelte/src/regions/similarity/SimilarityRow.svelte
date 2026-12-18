@@ -125,8 +125,8 @@
 
     let modalOpen = $state(false);
     let modalIndex = $state(0);
-    const handleOpenModal = (e) => {
-        modalIndex = e.detail.index ?? 0;
+    const handleOpenModal = (index) => {
+        modalIndex = index ?? 0;
         modalOpen = true;
     };
 
@@ -159,7 +159,15 @@
                 <span class="tag px-2 py-1 mb-2 is-rounded">Page {qImgItem.canvasNb}</span>
             {/if}
 
-            <RegionCard item={qImgItem} {isInModal} copyable={true} height="full" url={qImgItem.url(null, '250,')} downloadable={false} selectable={false} on:openModal={handleOpenModal}/>
+            <RegionCard
+                item={qImgItem}
+                {isInModal}
+                copyable={true}
+                height="full"
+                url={qImgItem.url(null, '250,')}
+                downloadable={false} selectable={false}
+                onopenmodal={handleOpenModal}
+            />
             <div class="new-similarity control pt-2">
                 <div class="tags has-addons" style="flex-wrap: nowrap">
                     <input bind:value={sImg} class="input is-small tag" type="text" placeholder="{i18n('newMatch', t)}"/>
@@ -207,7 +215,11 @@
 </Row>
 
 {#if !isInModal}
-    <RegionModal items={[qImgItem]} bind:currentIndex={modalIndex} bind:open={modalOpen}>
+    <RegionModal
+        items={[qImgItem]}
+        bind:currentIndex={modalIndex}
+        bind:open={modalOpen}
+    >
         {#snippet children({ item: currentItem })}
 
             <RegionTabs item={currentItem}/>

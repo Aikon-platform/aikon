@@ -38,7 +38,12 @@
                     {#if fullPage}
                         <PageView item={queryItem} showNav={false}/>
                     {:else}
-                        <RegionCard item={queryItem} height="full" isInModal={true} downloadable={false}/>
+                        <RegionCard
+                            item={queryItem}
+                            height="full"
+                            isInModal={true}
+                            downloadable={false}
+                        />
                     {/if}
                 </div>
                 <div class="column is-flex is-flex-direction-column is-justify-content-center is-align-items-center">
@@ -46,7 +51,12 @@
                     {#if fullPage}
                         <PageView item={similarItem} showNav={false}/>
                     {:else}
-                        <RegionCard item={similarItem} height="full" isInModal={true} downloadable={false}/>
+                        <RegionCard
+                            item={similarItem}
+                            height="full"
+                            isInModal={true}
+                            downloadable={false}
+                        />
                     {/if}
                 </div>
             </div>

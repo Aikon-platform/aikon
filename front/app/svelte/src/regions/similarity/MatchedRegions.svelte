@@ -100,7 +100,11 @@
         </div>
 
     {#if !isInModal}
-        <RegionModal items={modalItems} bind:currentIndex={modalIndex} bind:open={modalOpen}>
+        <RegionModal
+            items={modalItems}
+            bind:currentIndex={modalIndex}
+            bind:open={modalOpen}
+        >
             {#snippet children({ item: currentItem, anchored })}
 
                     <RegionTabs item={currentItem} comparison={anchored ? null : comparison} activeTab="similarity"/>

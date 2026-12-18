@@ -2,10 +2,9 @@
     import { createBubbler } from 'svelte/legacy';
 
     const bubble = createBubbler();
-    import { createEventDispatcher, onMount, onDestroy, setContext } from "svelte";
+    import { onMount, onDestroy, setContext } from "svelte";
     import { appendToDom } from "../../utils.svelte.js";
     import NavigationArrow from "../../ui/NavigationArrow.svelte";
-
 
     /**
      * @typedef {Object} Props
@@ -20,10 +19,9 @@
         open = $bindable(false),
         items = [],
         currentIndex = $bindable(0),
-        children
+        children,
+        onmodalnavigate
     } = $props();
-
-    const dispatch = createEventDispatcher();
 
     /** @type {any|null} when set, overrides items with a single region */
     let anchor = $state(null);
@@ -31,18 +29,20 @@
 
     let activeItems = $derived(anchor ? [anchor] : items);
     let canNavigate = $derived(activeItems.length > 1);
-    let currentItem = $derived(activeItems[currentIndex] ?? null);
+    let currentItem = $derived(canNavigate
+        ? activeItems[currentIndex]
+        :activeItems[0]
+    );
 
     const close = () => {
         open = false;
         anchor = null;
-        dispatch("close");
     };
 
     const navigate = (delta) => {
         if (!canNavigate) return;
         currentIndex = (currentIndex + delta + activeItems.length) % activeItems.length;
-        dispatch("navigate", { index: currentIndex, item: currentItem });
+        onmodalnavigate({ index: currentIndex, item: currentItem });
     };
 
     const onKeydown = (e) => {

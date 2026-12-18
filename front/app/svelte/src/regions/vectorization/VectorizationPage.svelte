@@ -32,7 +32,11 @@
             </div>
             <!--TODO add button for launching vectorization-->
         {/each}
-        <RegionModal items={$pageVectImgs} bind:currentIndex={modalIndex} bind:open={modalOpen}>
+        <RegionModal
+            items={$pageVectImgs}
+            bind:currentIndex={modalIndex}
+            bind:open={modalOpen}
+        >
             {#snippet children({ item: currentItem })}
 
                     <VectorizedRegions svgPath={currentItem} fullWidth={true}/>
