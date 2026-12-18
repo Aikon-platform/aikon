@@ -19,8 +19,9 @@
     "mirador-annotation-editor": ">=1.4.1",
     "parcel": ">=2.16.1"
   },
-  "peerDependencies": {
-    "@mui/system": "^9.x"
+  "overrides": {
+    "@mui/system": "^9.x",
+    "@lezer/lr": "1.4.13"
   },
   "devDependencies": {
     "aiiinotate": ">=0.14.0"

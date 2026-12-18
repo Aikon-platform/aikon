@@ -27,8 +27,9 @@ COPY "$ENV_PATH" /mirador/.env
 # the cwd on the host server is defined by services.<service-name>.build.context
 COPY ./annotations /mirador
 COPY ./annotations/package.json /mirador/package.json
+COPY ./annotations/package-lock.json /mirador/package-lock.json
 # install dependencies
-RUN npm i;
+RUN npm ci --omit=dev;
 
 RUN chmod +x /mirador/scripts/run_mirador_prod.sh
 
