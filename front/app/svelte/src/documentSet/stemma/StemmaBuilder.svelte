@@ -237,8 +237,8 @@
                     {documentNodes}
                     isInStemma={true} {stemmaStore}
                     mode={friezeMode}
-                    on:imageselect={e => { selectedFriezeImage.set(e.detail); selectedCluster.set(null); }}
-                    on:clusterselect={e => { selectedCluster.set(e.detail); selectedFriezeImage.set(null); }}
+                    onimageselect={image => { selectedFriezeImage.set(image); selectedCluster.set(null); }}
+                    onclusterselect={cluster => { selectedCluster.set(cluster); selectedFriezeImage.set(null); }}
                 />
             {/if}
         </div>

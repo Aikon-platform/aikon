@@ -1,6 +1,5 @@
 <!-- @migration-task-ok -->
 <script>
-    import { createEventDispatcher } from "svelte";
     import { i18n } from "../../utils.svelte.js";
     import RightClick from "../../ui/RightClick.svelte";
     import NavigationArrow from "../../ui/NavigationArrow.svelte";
@@ -11,6 +10,8 @@
         visiblePairs,   // store
         documentNodes,  // store
         mode = "image",
+        onimageselect,
+        onclusterselect
     } = $props();
 
     // stores provided by stemmaStore (unchanged)
@@ -34,8 +35,6 @@
     let stemmaDocs = $derived(
         isInStemma && $docsInStemma.has(baseDocId) ? $docsInStemma : null
     );
-
-    const dispatch = createEventDispatcher();
 
     const LINE_WIDTH = 5;
     const AXIS_HEIGHT = 20;
@@ -273,11 +272,11 @@
         selectedIndex = index;
         if (mode === "image") {
             const img = friezeData.imageItems[index];
-            dispatch("imageselect", { imageId: img.id, baseDocId });
+            onimageselect({ imageId: img.id, baseDocId });
         } else {
             const pageItem = friezeData.pageItems[index];
             const firstImg = pageItem.images[0];
-            dispatch("imageselect", {
+            onimageselect({
                 imageId: firstImg?.id || null,
                 baseDocId,
                 page: pageItem.page,
@@ -297,9 +296,9 @@
                     .map(it => it.id ?? it.images?.[0]?.id)
                     .filter(Boolean)
             );
-            dispatch("clusterselect", { baseDocId, docIds: cluster.docIds, imageIds });
+            onclusterselect({ baseDocId, docIds: cluster.docIds, imageIds });
         } else {
-            dispatch("clusterselect", null);
+            onclusterselect(null);
         }
     }
 

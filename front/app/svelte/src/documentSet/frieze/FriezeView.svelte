@@ -5,6 +5,7 @@
     import SpatialFrieze from "./SpatialFrieze.svelte";
     import Matches from "../Matches.svelte";
     import DownloadPng from "../../ui/DownloadPng.svelte";
+    import { image } from "d3";
 
     let { documentSetStore, clusterStore } = $props();
 
@@ -33,13 +34,13 @@
         selectImage: { en: "Click an image in the frieze to view its matches", fr: "Cliquez sur une image de la frise pour voir ses correspondances" },
     };
 
-    function handleImageSelect(e) {
-        selectedFriezeImage = e.detail;
+    function handleImageSelect(image) {
+        selectedFriezeImage = image;
         selectedCluster = null;
     }
 
-    function handleClusterSelect(e) {
-        selectedCluster = e.detail;
+    function handleClusterSelect(cluster) {
+        selectedCluster = cluster;
         selectedFriezeImage = null;
     }
 </script>
@@ -67,8 +68,8 @@
                 {documents} {visiblePairs} {documentNodes}
                 stemmaStore={friezeStub}
                 mode={friezeMode}
-                on:imageselect={handleImageSelect}
-                on:clusterselect={handleClusterSelect}
+                onimageselect={handleImageSelect}
+                onclusterselect={handleClusterSelect}
             />
         </div>
     {/snippet}
