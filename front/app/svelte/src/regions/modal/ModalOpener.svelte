@@ -1,22 +1,22 @@
 <script>
 
-    import { createEventDispatcher } from "svelte";
     import { appLang } from "../../constants.js";
     import TooltipGeneric from "../../ui/TooltipGeneric.svelte";
     import {makeTooltipGenericState} from "../../ui/tooltipGenericState.svelte";
 
     /** @typedef {import("../../ui/tooltipGenericState.svelte").TooltipGenericState} TooltipGenericState */
 
-    const dispatch = createEventDispatcher();
+    let { onmodalopen } = $props();
+
     const htmlId = `modal-opener-${window.crypto.randomUUID()}`;
     const title = appLang === "fr" ? "Vue détaillée" : "Detailed view";
-    const tooltipState = makeTooltipGenericState();
+    const tooltipState = $state(makeTooltipGenericState());
     tooltipState.tooltipText = title;
 
     /** @type {(e: Event) => void}*/
     function dispatchOpen (e) {
         e.stopPropagation();
-        dispatch("open");
+        onmodalopen();
     }
 </script>
 

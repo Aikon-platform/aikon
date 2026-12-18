@@ -101,7 +101,7 @@
         </button>
         {/if}
         {#if !isInModal}
-            <ModalOpener on:open={openModal}/>
+            <ModalOpener onmodalopen={openModal}/>
         {/if}
         {#if downloadable}
             <button class="button tag mb-1 p-0 p-2 has-text-link"

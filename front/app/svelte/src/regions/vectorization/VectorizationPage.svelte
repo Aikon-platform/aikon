@@ -23,8 +23,8 @@
         {#each $pageVectImgs as vectImg, i (vectImg.id)}
             <VectorizedRegions svgPath={vectImg}>
                 {#snippet actions()}
-                                <ModalOpener  on:open={() => openModal(i)}/>
-                            {/snippet}
+                    <ModalOpener onmodalopen={() => openModal(i)}/>
+                {/snippet}
             </VectorizedRegions>
         {:else}
             <div class="faded is-center">
