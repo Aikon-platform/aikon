@@ -7,7 +7,6 @@
 </script>
 <script>
     import * as d3 from "d3";
-    import {createEventDispatcher} from "svelte";
     import {i18n} from "../../utils.svelte.js";
     import RightClick from "../../ui/RightClick.svelte";
 
@@ -47,10 +46,6 @@
         score: d => d.ratio.toFixed(1),
         percentage: d => `${Math.round(d.pct * 100)}%`,
     };
-
-
-    // const dispatch = createEventDispatcher();
-    // let { cellselect }= $props()
 
     const t = {
         score: {en: "Score", fr: "Score"},

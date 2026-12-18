@@ -55,9 +55,13 @@
         selectedCell = cell;
     }
 
-    function handleScatterClick(e) {
-        navState = {idx1: e.detail.idx1, idx2: e.detail.idx2};
-        scatterData = e.detail.data;
+    /**
+     *  TODO: copy of `handleScatterClick` in StemmaBuilder => mutualize ?
+     * @param {{ idx1: number, idx2: number, mode: string, data: object }} documentPairData
+     */
+     function handleScatterClick(documentPairData) {
+        navState = { idx1: documentPairData.idx1, idx2: documentPairData.idx2 };
+        scatterData = documentPairData.data;
         modalActive = true;
     }
 
@@ -115,7 +119,11 @@
     <!-- @migration-task-ok: migrate this slot by hand, `bottom-left-scroll` is an invalid identifier -->
     {#snippet bottonLeftScroll()}
         <div>
-            <Matches matches={matchesData.matches} columns={matchesData.columns} hideEmpty={$hideEmpty} pairCat={$pairCat} {clusterStore}/>
+            <Matches matches={matchesData.matches}
+                columns={matchesData.columns}
+                hideEmpty={$hideEmpty}
+                pairCat={$pairCat} {clusterStore}
+            />
         </div>
     {/snippet}
 
@@ -148,7 +156,7 @@
                     pairs={pairsForSelection}
                     mode={scatterMode}
                     hideEmpty={$hideEmpty}
-                    on:cellclick={handleScatterClick}
+                    oncellclick={handleScatterClick}
                 />
             {:else}
                 <p class="has-text-grey is-size-7">{i18n("selectCell", t)}</p>

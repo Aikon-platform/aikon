@@ -77,9 +77,13 @@
         pairs: getFilteredPairsForDocPair($selectedCell.doc1.id, $selectedCell.doc2.id)
     } : null);
 
-    function handleScatterClick(e) {
-        navState = { idx1: e.detail.idx1, idx2: e.detail.idx2 };
-        scatterData = e.detail.data;
+    /**
+     *  TODO: copy of `handleScatterClick` in DocumentMatrix => mutualize ?
+     * @param {{ idx1: number, idx2: number, mode: string, data: object }} documentPairData
+     */
+    function handleScatterClick(documentPairData) {
+        navState = { idx1: documentPairData.idx1, idx2: documentPairData.idx2 };
+        scatterData = documentPairData.data;
         modalActive = true;
     }
     function handleModalNavigate(e) { navState = { ...e.detail }; }
@@ -286,7 +290,7 @@
                     pairs={pairMatrixData.pairs}
                     mode={scatterMode}
                     hideEmpty={$hideEmpty}
-                    on:cellclick={handleScatterClick}
+                    oncellclick={handleScatterClick}
                 />
             {:else if layout.bottomRight === "documentStemma"}
                 <DocumentStemmaPanel

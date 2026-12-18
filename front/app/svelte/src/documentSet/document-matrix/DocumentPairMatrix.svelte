@@ -1,6 +1,5 @@
 <script>
     import * as d3 from "d3";
-    import {createEventDispatcher} from "svelte";
     import {i18n} from "../../utils.svelte.js";
 
     /**
@@ -20,10 +19,9 @@
         pairs = [],
         mode = "image",
         cellSize = 5,
-        hideEmpty = false
+        hideEmpty = false,
+        oncellclick
     } = $props();
-
-    const dispatch = createEventDispatcher();
 
     const t = {
         page: {en: "page", fr: "page"},
@@ -202,7 +200,7 @@
                 const [mx, my] = d3.pointer(event, g.node());
                 const p1 = Math.floor(mx / cellSize) + 1, p2 = Math.floor(my / cellSize) + 1;
                 if (p1 >= 1 && p1 <= maxPage1 && p2 >= 1 && p2 <= maxPage2) {
-                    dispatch("cellclick", {idx1: p1 - 1, idx2: p2 - 1, mode: "page", data: scatterData});
+                    oncellclick({idx1: p1 - 1, idx2: p2 - 1, mode: "page", data: scatterData});
                 }
             });
 
@@ -267,7 +265,7 @@
                 const [mx, my] = d3.pointer(event, g.node());
                 const idx1 = Math.floor(mx / cellSize), idx2 = Math.floor(my / cellSize);
                 if (idx1 >= 0 && idx1 < images1.length && idx2 >= 0 && idx2 < images2.length) {
-                    dispatch("cellclick", {idx1, idx2, mode: "image", data: scatterData});
+                    oncellclick({idx1, idx2, mode: "image", data: scatterData});
                 }
             });
 
