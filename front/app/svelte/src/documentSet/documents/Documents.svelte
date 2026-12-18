@@ -187,11 +187,22 @@
 
 <div class="grid is-gap-2 mt-2">
     {#each shown as r, i (r.img.id)}
-        <RegionCard item={r.img} index={i} copyable={true} height={96} selectionStore={localSelection} on:openModal={e => [modalIndex, modalOpen] = [e.detail.index ?? 0, true]}/>
+        <RegionCard
+            item={r.img}
+            index={i}
+            copyable={true}
+            height={96}
+            selectionStore={localSelection}
+            onopenmodal={index => [modalIndex, modalOpen] = [index ?? 0, true]}
+        />
     {/each}
 </div>
 
-<RegionModal items={shown.map(r => r.img)} bind:currentIndex={modalIndex} bind:open={modalOpen}>
+<RegionModal
+    items={shown.map(r => r.img)}
+    bind:currentIndex={modalIndex}
+    bind:open={modalOpen}
+>
     {#snippet children({ item: currentItem })}
 
             <RegionTabs item={currentItem}/>

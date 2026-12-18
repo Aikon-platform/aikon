@@ -29,26 +29,31 @@
     let modalOpen = $state(false);
     let modalIndex = $state(0);
 
-    const handleOpenModal = (e) => {
-        modalIndex = e.detail.index ?? 0;
+    const handleOpenModal = (index) => {
+        modalIndex = index ?? 0;
         modalOpen = true;
     };
 
-    const handleNavigate = (e) => {
-        modalIndex = e.detail.index;
+    const handleNavigate = ({ index, item }) => {
+        modalIndex = index ?? 0;
     };
 </script>
 
 {#each Object.values(items) as item, i (item.id)}
-    <RegionCard item={new RegionItem(item)} index={i}
-            {height} {copyable} {selectable} {selectionStore}
-            on:openModal={handleOpenModal}/>
+    <RegionCard
+        item={new RegionItem(item)}
+        index={i}
+        {height} {copyable} {selectable} {selectionStore}
+        onopenmodal={handleOpenModal}/>
 {/each}
 
-<RegionModal {items} bind:currentIndex={modalIndex} bind:open={modalOpen} on:navigate={handleNavigate}>
+<RegionModal
+    {items}
+    bind:currentIndex={modalIndex}
+    bind:open={modalOpen}
+    onmodalnavigate={handleNavigate}
+>
     {#snippet children({ item: currentItem })}
-
-            <RegionTabs item={currentItem} {copyable}/>
-
+        <RegionTabs item={currentItem} {copyable}/>
     {/snippet}
 </RegionModal>

@@ -1,5 +1,4 @@
 <script>
-    import { createEventDispatcher } from "svelte";
     import { RegionItem } from "./types.js";
     import { regionsStore } from "./regionsStore.js";
     import { regionsSelection } from "../selection/selectionStore.js";
@@ -42,6 +41,7 @@
         height = isSquare ? 96 : 140,
         url = null,
         downloadable = isInModal,
+        onopenmodal,
         actions
     } = $props();
 
@@ -55,8 +55,9 @@
         isInModal && loadWitnessTitle(currentRegion.witnessId);
     });
 
-    const dispatch = createEventDispatcher();
-    const openModal = () => isInModal ? null : dispatch("openModal", { index });
+    const openModal = () => isInModal
+        ? null
+        : onopenmodal(index);
 
     /** @type {(e: Event) => void} */
     const download = async (e) => {

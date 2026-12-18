@@ -77,8 +77,13 @@
             {#each [q, s] as img (img)}
                 <div class="is-clickable has-text-centered" style:opacity={img === keep ? 1 : 0.5}
                      onclick={() => keep = img} onkeyup={null}>
-                    <RegionCard item={RegionItem.fromImg(img)} height={250} isInModal={true} selectable={false} downloadable={false}
-                                borderColor={img === keep ? "var(--bulma-link)" : null}/>
+                    <RegionCard
+                        item={RegionItem.fromImg(img)}
+                        height={250} isInModal={true}
+                        selectable={false}
+                        downloadable={false}
+                        borderColor={img === keep ? "var(--bulma-link)" : null}
+                    />
                     <!--<span class="tag is-light" class:is-link={indexed[img]}>{i18n(indexed[img] ? "indexed" : "notIndexed", t)}</span>-->
                 </div>
             {/each}
@@ -88,7 +93,13 @@
         <div class="grid is-gap-3 has-4-cols">
             {#each conflicts as { img } (img)}
                 <div class="cell">
-                    <RegionCard item={RegionItem.fromImg(img)} height={140} isInModal={true} selectable={false} downloadable={false}/>
+                    <RegionCard
+                        item={RegionItem.fromImg(img)}
+                        height={140}
+                        isInModal={true}
+                        selectable={false}
+                        downloadable={false}
+                    />
                     <CategoryToolbar visibleCategories={[1, 2, 3, 4]} selectedCategory={categories[img]} toggleFct={toggle(img)}/>
                 </div>
             {/each}

@@ -14,7 +14,8 @@
         items = [],
         placeholder = `${appLang === "en" ? "Select" : "Sélectionner"} ...`,
         name = "",
-        id = ""
+        id = "",
+        onelselect
     } = $props();
 
     let inputValue = $state("");

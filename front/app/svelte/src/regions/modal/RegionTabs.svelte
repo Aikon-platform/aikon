@@ -39,6 +39,8 @@
         tabs = allTabs.map(({ id }) => id)
     } = $props();
 
+    console.log("RegionTabs.item", item);
+
     let compared = $state(null);
     setContext("compareWith", (sImg) => {
         compared = { sImg };
@@ -69,7 +71,13 @@
             </div>
             <div class="modal-context-wrapper mb-3">
                 <div class="modal-region modal-context-full-page">
-                    <RegionCard {item} height="full" isInModal={true} {copyable} selectable={false}/>
+                    <RegionCard
+                        {item}
+                        height="full"
+                        isInModal={true}
+                        {copyable}
+                        selectable={false}
+                    />
                 </div>
             </div>
         </div>

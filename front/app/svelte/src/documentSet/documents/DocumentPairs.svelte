@@ -69,8 +69,13 @@
 
     /** `swapped`: the modal was opened from the right image, which is the query until the next navigation */
     let modalOpen = $state(false), modalIndex = $state(0), swapped = $state(false);
-    const openModal = (i, right) => [modalIndex, swapped, modalOpen] = [offset + i, right, true];
-    const onNavigate = ({detail}) => (swapped = false, pager.handlePageUpdate(Math.floor(detail.index / pageSize) + 1));
+    const openModal = (i, right) =>{
+        [modalIndex, swapped, modalOpen] = [offset + i, right, true]
+    };
+    const onNavigate = ({index, item}) => {
+        swapped = false;
+        pager.handlePageUpdate(Math.floor(index / pageSize) + 1)
+    };
 
     let scopeCats = $derived($wits.size === 2 ? [UNCAT, ...CATS] : CATS);
     $effect(() => {
@@ -121,7 +126,12 @@
         <div class="cell box p-2 mb-0">
             <div class="is-flex is-justify-content-center is-gap-1">
                 {#each [l, r] as img, k}
-                    <RegionCard item={img} height={96} selectable={false} on:openModal={() => openModal(i, !!k)}/>
+                    <RegionCard
+                        item={img}
+                        height={96}
+                        selectable={false}
+                        onopenmodal={() => openModal(i, !!k)}
+                    />
                 {/each}
             </div>
             <div class="is-flex is-align-items-center is-justify-content-space-between mt-2">
@@ -139,8 +149,12 @@
     {/each}
 </div>
 
-<RegionModal items={sorted.map(({l, r}, i) => swapped && i === modalIndex ? r : l)} bind:currentIndex={modalIndex} bind:open={modalOpen}
-             on:navigate={onNavigate}>
+<RegionModal
+    items={sorted.map(({l, r}, i) => swapped && i === modalIndex ? r : l)}
+    bind:currentIndex={modalIndex}
+    bind:open={modalOpen}
+    onmodalnavigate={onNavigate}
+>
     {#snippet children({ item, index })}
 
             {@const {l, r} = sorted[index] ?? {}}
