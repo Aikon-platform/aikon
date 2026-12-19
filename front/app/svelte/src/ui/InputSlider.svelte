@@ -167,13 +167,13 @@
 </script>
 
 <div>
-    <span>{title} ({selectedVal})</span>
+    <span>{title} ({selectedVal.toFixed(3)})</span>
     <div class="slider-outer-wrapper is-flex flex-direction-row">
-        <span class="range-marker">{minVal}</span>
+        <span class="range-marker">{minVal.toFixed(3)}</span>
         <div class="slider-wrapper">
             <div class="slider" id={sliderHtmlId}></div>
         </div>
-        <span class="range-marker">{maxVal}</span>
+        <span class="range-marker">{maxVal.toFixed(3)}</span>
     </div>
 </div>
 
