@@ -77,7 +77,7 @@
 </script>
 
 {#if preview}
-    <MergeOverlay {...preview} onmerged={onMerged} on:cancel={() => preview = null}/>
+    <MergeOverlay {...preview} onmerged={onMerged} oncancel={() => preview = null}/>
 {:else}
     <div class="columns m-0">
         <div class="column is-4">

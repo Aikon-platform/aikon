@@ -1,4 +1,6 @@
 <script>
+    let { onupdateelement } = $props()
+
     let color = $state("");
     let strokeWidth = $state("");
 

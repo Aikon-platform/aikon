@@ -6,7 +6,7 @@ const documentSetApp = mount(DocumentSetView, {
     target: document.getElementById("document-set"),
     props: {
         docSet,  // eslint-disable-line
-        modelName,
+        modelName,  // eslint-disable-line
     }
 });
 

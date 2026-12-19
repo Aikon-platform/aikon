@@ -24,7 +24,8 @@
         iou = null,
         deletion = null,
         conflicts = [],
-        onmerged
+        onmerged,
+        onoverlaycancel
     } = $props();
 
     const t = {
@@ -106,6 +107,6 @@
     {/if}
     <div class="buttons mt-4">
         <button class="button is-link" onclick={merge}>{i18n(next ? "next" : "merge", t)}</button>
-        <button class="button" onclick={() => dispatch("cancel")}>{i18n("cancel", t)}</button>
+        <button class="button" onclick={() => onoverlaycancel()}>{i18n("cancel", t)}</button>
     </div>
 </div>

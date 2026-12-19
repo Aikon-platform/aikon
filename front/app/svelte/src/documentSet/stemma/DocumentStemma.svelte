@@ -81,9 +81,9 @@
 
     /** @param {string} edgeLabel */
      function saveEdge(edgeLabel) {
-        updateEdgeLabel(editingEdge.source.id, editingEdge.target.id, edgeLabel);
-        editingEdge = null;
-    }
+         updateEdgeLabel(editingEdge.source.id, editingEdge.target.id, edgeLabel);
+         editingEdge = null;
+     }
 
     function onEdgeKeydown(e) {
         if (e.key === "Enter") saveEdge();
