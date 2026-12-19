@@ -89,6 +89,7 @@
     {% if instance %}
         <script>
             const docSet = {{ instance.to_json|js|safe }};
+            const modelName = "{{ model_name }}";
         </script>
         {% if MODE == "dev" %}
             <script type="module" src="http://localhost:5173/src/documentSet/document-set.js"></script>
