@@ -1,20 +1,33 @@
 <script>
-    import { createEventDispatcher } from "svelte";
     import { appName } from "../../constants.js";
-    import { i18n, sendTo, showMessage } from "../../utils.js";
+    import { i18n, sendTo, showMessage } from "../../utils.svelte.js";
     import { RegionItem } from "../types.js";
     import RegionCard from "../RegionCard.svelte";
     import CategoryToolbar from "../similarity/CategoryToolbar.svelte";
 
-    export let q;
-    export let s;
-    export let keep;
-    // export let indexed;
-    export let iou = null;
-    export let deletion = null;
-    export let conflicts = [];
 
-    const dispatch = createEventDispatcher();
+    /**
+     * @typedef {Object} Props
+     * @property {any} q
+     * @property {any} s
+     * @property {any} keep
+     * @property {any} [iou] - export let indexed;
+     * @property {any} [deletion]
+     * @property {any} [conflicts]
+     */
+
+    /** @type {Props} */
+    let {
+        q,
+        s,
+        keep = $bindable(),
+        iou = null,
+        deletion = null,
+        conflicts = [],
+        onmerged,
+        onoverlaycancel
+    } = $props();
+
     const t = {
         chooseKept: { en: "Select the region to keep", fr: "Sélectionnez la région à conserver" },
         otherPage: { en: "different pages", fr: "pages différentes" },
@@ -38,10 +51,10 @@
         networkPb: { en: "Problem with network", fr: "Problème de réseau" },
     };
 
-    let step = "bbox";
-    let categories = Object.fromEntries(conflicts.map(c => [c.img, Math.min(...c.categories)]));
-    $: drop = keep === q ? s : q;
-    $: next = step === "bbox" && conflicts.length > 0;
+    let step = $state("bbox");
+    let categories = $state(Object.fromEntries(conflicts.map(c => [c.img, Math.min(...c.categories)])));
+    let drop = $derived(keep === q ? s : q);
+    let next = $derived(step === "bbox" && conflicts.length > 0);
 
     const toggle = (img) => (cat) => categories[img] = categories[img] === cat ? null : cat;
 
@@ -52,7 +65,7 @@
         );
         const data = await sendTo(`${appName}/similarity/merge-regions`,
             { keep, drop, categories, delete_drop: deleteDrop }, i18n("networkPb", t));
-        if (data) dispatch("merged", data);
+        if (data) onmerged(data);
     }
 </script>
 
@@ -63,9 +76,14 @@
         <div class="is-flex is-gap-4">
             {#each [q, s] as img (img)}
                 <div class="is-clickable has-text-centered" style:opacity={img === keep ? 1 : 0.5}
-                     on:click={() => keep = img} on:keyup={null}>
-                    <RegionCard item={RegionItem.fromImg(img)} height={250} isInModal={true} selectable={false} downloadable={false}
-                                borderColor={img === keep ? "var(--bulma-link)" : null}/>
+                     onclick={() => keep = img} onkeyup={null}>
+                    <RegionCard
+                        item={RegionItem.fromImg(img)}
+                        height={250} isInModal={true}
+                        selectable={false}
+                        downloadable={false}
+                        borderColor={img === keep ? "var(--bulma-link)" : null}
+                    />
                     <!--<span class="tag is-light" class:is-link={indexed[img]}>{i18n(indexed[img] ? "indexed" : "notIndexed", t)}</span>-->
                 </div>
             {/each}
@@ -75,14 +93,20 @@
         <div class="grid is-gap-3 has-4-cols">
             {#each conflicts as { img } (img)}
                 <div class="cell">
-                    <RegionCard item={RegionItem.fromImg(img)} height={140} isInModal={true} selectable={false} downloadable={false}/>
+                    <RegionCard
+                        item={RegionItem.fromImg(img)}
+                        height={140}
+                        isInModal={true}
+                        selectable={false}
+                        downloadable={false}
+                    />
                     <CategoryToolbar visibleCategories={[1, 2, 3, 4]} selectedCategory={categories[img]} toggleFct={toggle(img)}/>
                 </div>
             {/each}
         </div>
     {/if}
     <div class="buttons mt-4">
-        <button class="button is-link" on:click={merge}>{i18n(next ? "next" : "merge", t)}</button>
-        <button class="button" on:click={() => dispatch("cancel")}>{i18n("cancel", t)}</button>
+        <button class="button is-link" onclick={merge}>{i18n(next ? "next" : "merge", t)}</button>
+        <button class="button" onclick={() => onoverlaycancel()}>{i18n("cancel", t)}</button>
     </div>
 </div>

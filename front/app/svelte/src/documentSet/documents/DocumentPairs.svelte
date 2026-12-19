@@ -11,17 +11,28 @@
     import HistogramFilter from "./HistogramFilter.svelte";
     import {typeInfo} from "../../regions/similarity/similarityType.js";
     import {pairCats} from "../documentSetStore.js";
+    import {colorDot, i18n, initPagination, pageUpdate, shorten, syncStoreWithURL} from "../../utils.svelte.js";
     import {connectedComponents} from "../clusters/clusterStore.js";
-    import {colorDot, i18n, initPagination, pageUpdate, shorten, syncStoreWithURL} from "../../utils.js";
     import {pageSize} from "../../constants.js";
 
-    export let documentSetStore;
-    /** pairs already filtered by selected documents (and score if enabled) */
-    export let pairs;
-    /** [{id, title, color}] */
-    export let witnesses;
-    /** Map<digitId, witnessId> */
-    export let witOfDigit;
+
+
+
+    /**
+     * @typedef {Object} Props
+     * @property {any} documentSetStore
+     * @property {any} pairs - pairs already filtered by selected documents (and score if enabled)
+     * @property {any} witnesses - [{id, title, color}]
+     * @property {any} witOfDigit - Map<digitId, witnessId>
+     */
+
+    /** @type {Props} */
+    let {
+        documentSetStore,
+        pairs,
+        witnesses,
+        witOfDigit
+    } = $props();
 
     const {imageNodes, sortedDocumentNodes, patchPairs} = documentSetStore;
 
@@ -123,30 +134,37 @@
     }
 
     /** `swapped`: the modal was opened from the right image, which is the query until the next navigation */
-    let modalOpen = false, modalIndex = 0, swapped = false;
+    let modalOpen = $state(false), modalIndex = $state(0), swapped = $state(false);
     const openModal = (i, fromRight) => [modalIndex, swapped, modalOpen] = [offset + i, fromRight, true];
-    const onNavigate = ({detail}) => {
+    const onNavigate = ({index}) => {
         swapped = false;
-        pager.handlePageUpdate(Math.floor(detail.index / pageSize) + 1);
+        pager.handlePageUpdate(Math.floor(index / pageSize) + 1);
     };
 
-    $: availableCats = $witnessFilter.size === 2 ? [UNCAT, ...CATS] : CATS;
-    $: if (!availableCats.includes(UNCAT) && $categoryFilter.has(UNCAT)) toggle(categoryFilter, UNCAT);
+    let availableCats = $derived($witnessFilter.size === 2 ? [UNCAT, ...CATS] : CATS);
+    $effect(() => {
+        if (!availableCats.includes(UNCAT) && $categoryFilter.has(UNCAT)) toggle(categoryFilter, UNCAT);
+    });
 
-    $: ({catCounts, bars, filtered} = filterPairs(pairs, witOfDigit, availableCats, $witnessFilter, $categoryFilter, $typeFilter));
+    let {catCounts, bars, filtered} = $derived(filterPairs(pairs, witOfDigit, availableCats, $witnessFilter, $categoryFilter, $typeFilter));
     /** clusters use every categorized pair, so that display filters do not split them; uncategorized pairs (2 witnesses) keep document order */
-    $: clusterRank = availableCats.includes(UNCAT) ? null : rankByCluster(pairs.filter(p => pairCats(p).some(c => CATS.includes(c))));
-    $: sorted = sortPairs(filtered, $imageNodes, $sortedDocumentNodes, clusterRank);
+    let clusterRank = $derived(availableCats.includes(UNCAT) ? null : rankByCluster(pairs.filter(p => pairCats(p).some(c => CATS.includes(c)))));
+    let sorted = $derived(sortPairs(filtered, $imageNodes, $sortedDocumentNodes, clusterRank));
 
-    $: offset = ($currentPage - 1) * pageSize;
-    $: pagePairs = sorted.slice(offset, offset + pageSize);
+    let offset = $derived(($currentPage - 1) * pageSize);
+    let pagePairs = $derived(sorted.slice(offset, offset + pageSize));
 </script>
 
 <div class="level-left is-flex is-justify-content-space-between">
     <div class="mr-3" style="width: 30rem">
-        <InputDropdown multiple={true} start={[...$witnessFilter]} placeholder={i18n("witnesses", t)} lightDisplay={true}
-                       choicesItems={witnesses.map(w => ({value: w.id, label: shorten(w.title), prefix: `${colorDot(w.color)} #${w.id}`, prefixType: "text"}))}
-                       on:updateValues={e => setWitnesses(e.detail)}/>
+        <InputDropdown
+            multiple={true}
+            start={[...$witnessFilter]}
+            placeholder={i18n("witnesses", t)}
+            lightDisplay={true}
+            choicesItems={witnesses.map(w => ({value: w.id, label: shorten(w.title), prefix: `${colorDot(w.color)} #${w.id}`, prefixType: "text"}))}
+            onupdatevalues={setWitnesses}
+        />
     </div>
     <div class="is-flex is-align-items-center" style="gap: 2rem;">
         <HistogramFilter {bars} selected={$typeFilter} toggle={type => toggle(typeFilter, type)}/>
@@ -165,7 +183,12 @@
         <div class="cell box p-2 mb-0">
             <div class="is-flex is-justify-content-center is-gap-1">
                 {#each [l, r] as img, k}
-                    <RegionCard item={img} height={96} selectable={false} on:openModal={() => openModal(i, !!k)}/>
+                    <RegionCard
+                        item={img}
+                        height={96}
+                        selectable={false}
+                        onopenmodal={() => openModal(i, !!k)}
+                    />
                 {/each}
             </div>
             <div class="is-flex is-align-items-center is-justify-content-space-between mt-2">
@@ -186,10 +209,16 @@
     {/each}
 </div>
 
-<RegionModal items={sorted.map(({l, r}, i) => swapped && i === modalIndex ? r : l)} bind:currentIndex={modalIndex} bind:open={modalOpen}
-             on:navigate={onNavigate}>
-    <svelte:fragment let:item let:index>
-        {@const {l, r} = sorted[index] ?? {}}
-        <RegionTabs {item} comparison={l && {qImg: (swapped ? r : l).id, sImg: (swapped ? l : r).id}} activeTab="similarity"/>
-    </svelte:fragment>
+<RegionModal
+    items={sorted.map(({l, r}, i) => swapped && i === modalIndex ? r : l)}
+    bind:currentIndex={modalIndex}
+    bind:open={modalOpen}
+    onmodalnavigate={onNavigate}
+>
+    {#snippet children({ item, index })}
+
+            {@const {l, r} = sorted[index] ?? {}}
+            <RegionTabs {item} comparison={l && {qImg: (swapped ? r : l).id, sImg: (swapped ? l : r).id}} activeTab="similarity"/>
+
+    {/snippet}
 </RegionModal>

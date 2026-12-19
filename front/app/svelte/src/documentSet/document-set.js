@@ -1,9 +1,12 @@
+import { mount } from "svelte";
+
 import DocumentSetView from "./DocumentSetView.svelte";
 
-const documentSetApp = new DocumentSetView({
+const documentSetApp = mount(DocumentSetView, {
     target: document.getElementById("document-set"),
     props: {
-        docSet  // eslint-disable-line
+        docSet,  // eslint-disable-line
+        modelName,  // eslint-disable-line
     }
 });
 

@@ -1,23 +1,26 @@
 <script>
     import SelectBtn from "./SelectBtn.svelte";
     import Item from "./Item.svelte";
-    export let item;
-    export let recordsStore;
+    let { item, recordsStore } = $props();
 </script>
 
 <Item {item} {recordsStore}>
-    <div slot="buttons">
-        <SelectBtn {item}/>
-    </div>
+    {#snippet buttons()}
+        <div>
+            <SelectBtn {item}/>
+        </div>
+    {/snippet}
 
-    <div slot="body" class="grid metadata pt-2">
-        {#each Object.entries(item.metadata) as [field, value]}
-            <div class="datum is-middle columns">
-                <div class="column is-4 is-bold">{field}</div>
-                <div class="column is-8 {value === '-' ? 'faded' : ''}">{@html value}</div>
-            </div>
-        {/each}
-    </div>
+    {#snippet body()}
+        <div class="grid metadata pt-2">
+            {#each Object.entries(item.metadata) as [field, value]}
+                <div class="datum is-middle columns">
+                    <div class="column is-4 is-bold">{field}</div>
+                    <div class="column is-8 {value === '-' ? 'faded' : ''}">{@html value}</div>
+                </div>
+            {/each}
+        </div>
+    {/snippet}
 </Item>
 
 <style>

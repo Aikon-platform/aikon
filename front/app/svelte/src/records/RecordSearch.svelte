@@ -3,19 +3,10 @@
     import { appLang } from "../constants";
     import Autocomplete from "./Autocomplete.svelte";
 
-    export let recordsStore;
+    let { recordsStore, searchFields = [] } = $props();
+
     const { recordSearch, searchParams } = recordsStore;
-
-    export let searchFields = [];
-    let formData = {};
-
-    onMount(() => {
-        // fill search form according to URL search params
-        const params = $searchParams ?? new URLSearchParams(window.location.search);
-        searchFields.forEach(field => {
-            formData[field.name] = params.get(field.name) || field.initial || "";
-        });
-    });
+    let formData = $state({});
 
     function handleSearch(event) {
         event.preventDefault();
@@ -26,15 +17,27 @@
         return field.type.includes("ChoiceField") && field.choices.length > 5;
     }
 
-    function handleSelect(field, event) {
-        formData[field.name] = event.detail.id;
+    /**
+     * @param {object} field
+     * @param {{ id: string?, label: string }} el
+     */
+    function handleSelect(field, el) {
+        formData[field.name] = el.id;
     }
 
-    const isMulti = field => field.type.includes("Multiple");
+    const _isMulti = field => field.type.includes("Multiple");
+
+    onMount(() => {
+        // fill search form according to URL search params
+        const params = $searchParams ?? new URLSearchParams(window.location.search);
+        searchFields.forEach(field => {
+            formData[field.name] = params.get(field.name) || field.initial || "";
+        });
+    });
 </script>
 
 {#if searchFields.length > 0}
-    <form on:submit={handleSearch} class="is-center pb-3">
+    <form onsubmit={handleSearch} class="is-center pb-3">
         <article class="message fixed-grid">
             <!-- Full-text search -->
             {#each searchFields as field}
@@ -57,12 +60,14 @@
                             <div class="control has-icons-right column is-9">
                                 {#if field.type.includes("ChoiceField")}
                                     {#if isAutocomplete(field)}
-                                        <Autocomplete items={field.choices}
-                                            name={field.name} id={field.name}
-                                            on:select={(event) => handleSelect(field, event)}
+                                        <Autocomplete
+                                            items={field.choices}
+                                            name={field.name}
+                                            id={field.name}
+                                            onelselect={(el) => handleSelect(field, el)}
                                         />
                                     {:else}
-                                        {@const isMulti = isMulti(field)}
+                                        {@const isMulti = _isMulti(field)}
                                         <div class="select is-small is-wide" class:is-multiple={isMulti}>
                                             <select id={field.name} name={field.name} bind:value={formData[field.name]} class="is-wide"
                                                     {...isMulti ? { size: 3, multiple: true } : {}}>

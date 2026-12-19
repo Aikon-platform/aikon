@@ -3,11 +3,11 @@
     import { recordsSelection } from "../selection/selectionStore.js";
     const { isSelected } = recordsSelection;
 
-    export let item;
-    $: itemSelected = $isSelected(item);
+    let { item } = $props();
+    let itemSelected = $derived($isSelected(item));
 </script>
 
-<button class="button" class:is-inverted={itemSelected} on:click={() => recordsSelection.toggle(item)}>
+<button class="button" class:is-inverted={itemSelected} onclick={() => recordsSelection.toggle(item)}>
     {#if appLang === "en"}
         {itemSelected ? "Remove from" : "Add to"} selection
     {:else}

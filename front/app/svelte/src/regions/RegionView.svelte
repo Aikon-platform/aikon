@@ -5,18 +5,19 @@
     import Modal from "../Modal.svelte";
     import Loading from "../Loading.svelte";
 
-    export let imgRef;
+    let { imgRef } = $props();
 
     const item = RegionItem.fromImg(imgRef);
-    let activeTab = new URLSearchParams(window.location.search).get("tab") ?? "region";
+    let activeTab = $state(new URLSearchParams(window.location.search).get("tab") ?? "region");
 
     setContext("setModalAnchor", (kept) => window.location.assign(`${kept.viewUrl}?tab=${activeTab}`));
 
-    $: {
+    // TODO use syncStoreWithURL ?
+    $effect(() => {
         const url = new URL(window.location);
         url.searchParams.set("tab", activeTab);
         window.history.replaceState({}, "", url);
-    }
+    });
 </script>
 
 <Loading/>

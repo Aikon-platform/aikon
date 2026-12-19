@@ -1,11 +1,13 @@
 <script>
     import DocumentStemma from "./DocumentStemma.svelte";
-    import { i18n } from "../../utils.js";
+    import { i18n } from "../../utils.svelte.js";
 
-    export let stemmaStore;
-    export let documents;
-    export let selectedNodes;
-    export let nodeTitles;
+    let {
+        stemmaStore,
+        documents,
+        selectedNodes,
+        nodeTitles
+    } = $props();
 
     const t = { order: { en: "Order", fr: "Ordre" } };
 </script>
