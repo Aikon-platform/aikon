@@ -34,9 +34,6 @@
         modalOpen = true;
     };
 
-    const handleNavigate = ({ index, item }) => {
-        modalIndex = index ?? 0;
-    };
 </script>
 
 {#each Object.values(items) as item, i (item.id)}
@@ -51,7 +48,6 @@
     {items}
     bind:currentIndex={modalIndex}
     bind:open={modalOpen}
-    onmodalnavigate={handleNavigate}
 >
     {#snippet children({ item: currentItem })}
         <RegionTabs item={currentItem} {copyable}/>

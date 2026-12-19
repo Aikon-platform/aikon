@@ -3,12 +3,18 @@
     import {onMount} from "svelte";
     import RegionsBtn from "../regions/RegionsBtn.svelte";
 
-    export let viewTitle = "";
-    export let witness = {};
-    export let editUrl = "";
+    /**
+     * @typedef {Object} Props
+     * @property {string} [viewTitle]
+     * @property {any} [witness]
+     * @property {string} [editUrl]
+     */
+
+    /** @type {Props} */
+    let { viewTitle = "", witness = {}, editUrl = "" } = $props();
 
     // let choices = {};
-    let openContents = new Set();
+    let openContents = $state(new Set());
 
     onMount(async () => {
         const url = `${window.location.origin}/${appName}/witness/select`;
@@ -38,7 +44,7 @@
                 {viewTitle}
                 {#if witness.can_edit}
                     <a href={editUrl} title="Edit" class="edit-btn button is-small is-rounded is-link px-3 ml-2 mt-1">
-                        <span class="iconify" data-icon="entypo:edit"/>
+                        <span class="iconify" data-icon="entypo:edit"></span>
                     </a>
                 {/if}
             </h1>
@@ -64,9 +70,9 @@
                 {#each witness.metadata_full.contents as content, id}
                     <div class="mb-3">
                         <div class="is-flex is-justify-content-space-between witness-key"
-                            on:click={() => showContent(id)} on:keypress={null}>
+                            onclick={() => showContent(id)} onkeypress={null}>
                             {content.title}
-                            {#if Object.entries(content.content).length }
+                            {#if Object.entries(content.content).length}
                                 <i class="fa-solid fa-chevron-down"></i>
                             {/if}
                         </div>

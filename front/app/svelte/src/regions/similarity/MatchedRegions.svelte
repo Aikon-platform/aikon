@@ -106,10 +106,8 @@
             bind:open={modalOpen}
         >
             {#snippet children({ item: currentItem, anchored })}
-
-                    <RegionTabs item={currentItem} comparison={anchored ? null : comparison} activeTab="similarity"/>
-
-                            {/snippet}
+                <RegionTabs item={currentItem} comparison={anchored ? null : comparison} activeTab="similarity"/>
+            {/snippet}
         </RegionModal>
     {/if}
 {/if}

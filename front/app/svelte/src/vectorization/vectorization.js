@@ -1,6 +1,7 @@
 import SvgDisplay from "./SvgDisplay.svelte";
+import { mount } from "svelte";
 
-const app = new SvgDisplay({
+const app = mount(SvgDisplay, {
     target: document.getElementById("editing-tool"),
     props: {
         //appel des variables

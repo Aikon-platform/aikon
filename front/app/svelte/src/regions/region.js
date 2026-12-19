@@ -1,6 +1,7 @@
 import RegionView from "./RegionView.svelte";
+import { mount } from "svelte";
 
-const RegionApp = new RegionView({
+const RegionApp = mount(RegionView, {
     target: document.getElementById("region-view"),
     props: {
         imgRef,  // eslint-disable-line

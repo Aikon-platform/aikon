@@ -9,7 +9,7 @@
     import SimilarityToolbar from "./SimilarityToolbar.svelte";
 
     const { fetchSimilarity, comparedRegions, loading } = similarityStore;
-    export let witnessStore;
+    let { witnessStore } = $props();
 
     onMount(() => {
         if (modules.includes("similarity")){
@@ -22,7 +22,7 @@
 <!--TODO order similar witnesses according to a metric-->
 
 {#if modules.includes("similarity")}
-    {#if Object.keys($comparedRegions).length }
+    {#if Object.keys($comparedRegions).length}
         <SimilarityToolbar/>
     {/if}
     {#if $loading}

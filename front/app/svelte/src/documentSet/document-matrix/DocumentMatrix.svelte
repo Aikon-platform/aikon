@@ -56,17 +56,21 @@
     }
 
     /**
-     *  TODO: copy of `handleScatterClick` in StemmaBuilder => mutualize ?
+     *  TODO: copy `handleScatterClick`, `handleModalNavigate`, `handleModalClose`
+     *      are shared in DocumentMatrix and StemmaBuilder => mutualize ?
+     */
+
+    /**
      * @param {{ idx1: number, idx2: number, mode: string, data: object }} documentPairData
      */
-     function handleScatterClick(documentPairData) {
+    function handleScatterClick(documentPairData) {
         navState = { idx1: documentPairData.idx1, idx2: documentPairData.idx2 };
         scatterData = documentPairData.data;
         modalActive = true;
     }
 
-    function handleModalNavigate(e) {
-        navState = {...e.detail};
+    function handleModalNavigate(newNavState) {
+        navState = {...newNavState};
     }
 
     function handleModalClose() {
@@ -167,6 +171,6 @@
 
 <PairDetailModal {documentSetStore}
     active={modalActive} {scatterData} {navState} pairCat={$pairCat}
-    on:navigate={handleModalNavigate}
-    on:close={handleModalClose}
+    onmodalnavigate={handleModalNavigate}
+    onmodalclose={handleModalClose}
 />

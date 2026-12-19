@@ -42,7 +42,7 @@
     const navigate = (delta) => {
         if (!canNavigate) return;
         currentIndex = (currentIndex + delta + activeItems.length) % activeItems.length;
-        onmodalnavigate({ index: currentIndex, item: currentItem });
+        onmodalnavigate?.({ index: currentIndex, item: currentItem });
     };
 
     const onKeydown = (e) => {
