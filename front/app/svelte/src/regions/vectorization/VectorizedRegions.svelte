@@ -1,5 +1,5 @@
 <script>
-    import { run, createBubbler } from 'svelte/legacy';
+    import { createBubbler } from 'svelte/legacy';
 
     const bubble = createBubbler();
     import { fade } from "svelte/transition";
@@ -33,7 +33,7 @@
     let svgViewBox = $state("");
     let downloadUrl = $state("");
 
-    run(() => {
+    $effect(() => {
         if (svgContent) {
             const blob = new Blob([svgContent], { type: "image/svg+xml" });
             downloadUrl = URL.createObjectURL(blob);
