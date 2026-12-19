@@ -25,7 +25,7 @@
         actions
     } = $props();
 
-    const [wit, digit, canvas, xywh] = svgPath.replace(".svg", "").split("_");
+    const [wit, digit, canvas, xywh] = svgPath.split("/").pop().replace(".svg", "").split("_");
     const img = refToIIIF(`${wit}_${digit}_${canvas}`, xywh, `${width},`);
 
     let isHovered = $state(false);

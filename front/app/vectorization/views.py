@@ -259,12 +259,17 @@ def get_vectorized_images(request, wid, rid=None):
                 v_imgs.update(
                     f"{r_ref}/{file}"
                     for file in get_files_in_dir(f"{SVG_PATH}/{r_ref}")
+                    if file != "results.zip"
                 )
             except ValueError:
-                # if there is no folder named after regions_ref, try with digit_ref
-                digit_ref = q_r.get_ref().split("_anno")[0]
-                # v_imgs.update(get_files_in_dir(f"{SVG_PATH}/{digit_ref}"))
-                v_imgs.update(get_files_with_prefix(SVG_PATH, digit_ref))
+                try:
+                    v_imgs.update(
+                        f"{wid}/{file}"
+                        for file in get_files_in_dir(f"{SVG_PATH}/{wid}")
+                        if file != "results.zip"
+                    )
+                except ValueError:
+                    return []
 
         return JsonResponse(sorted(list(v_imgs)), safe=False)
     except Exception as e:
