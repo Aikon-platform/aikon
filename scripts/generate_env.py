@@ -228,14 +228,14 @@ def write_root_env(v: dict) -> None:
     """Rewrites the root .env from the template, keeping comments and layout."""
     text = TEMPLATE.read_text()
     for key, val in v.items():
-        text = re.sub(rf"^{key}=.*$", f"{key}={val}", text, flags=re.M)
+        text = re.sub(rf"^{key}=.*$", lambda _: f"{key}={val}", text, flags=re.M)
     ROOT_ENV.write_text(text)
 
 
 def derive(v: dict, mode: str, in_docker: bool) -> dict:
     """
     set values that depend on where the reader runs (host vs container)
-    and add constans (`ENV_CONSTANTS`), without prompting the user
+    and add constants (`ENV_CONSTANTS`), without prompting the user
     """
     host = lambda svc: svc if in_docker else "localhost"
     port = lambda key: INTERNAL_PORTS[key] if in_docker else v[key]
