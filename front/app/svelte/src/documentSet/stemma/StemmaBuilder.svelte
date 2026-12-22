@@ -48,10 +48,7 @@
         spatialFrieze: { en: "Spatial Frieze", fr: "Frise spatiale" },
     };
 
-    const vizOptions = [
-        { id: "spatialFrieze", label: t.spatialFrieze },
-        { id: "docMatrix", label: t.docMatrix },
-    ];
+    const vizOptions = ["spatialFrieze", "docMatrix"];
 
     const layouts = {
         "":              { left: "documentStemma", right: null,     bottomRight: "pair",           bottomLeft: null },
@@ -68,9 +65,6 @@
     let scatterData = $state(null);
     let matrixScope = $state("full");
 
-    $effect.pre(() => {
-        documentSetStore.updateSelectedNodes($selectedNodes.map(n => n.id));
-    });
     let pairMatrixData = $derived($selectedCell ? {
         doc1: $selectedCell.doc1,
         doc2: $selectedCell.doc2,
@@ -99,16 +93,24 @@
     let fullDocuments = $derived($visibleDocuments);
     let fullScoreData = $derived($filteredDocPairStats?.scoreCount || new Map());
     let fullDocStats = $derived($filteredDocStats?.scoreCount || new Map());
-    let friezeDocuments = $derived((() => {
+    let friezeDocuments = $derived.by(() => {
         if (matrixScope === "full") return fullDocuments;
-        const anchorDoc = $documentNodes.get($selectedFriezeImage?.baseDocId);
-        const base = anchorDoc ? [...$selectedNodes, anchorDoc] : $selectedNodes;
+        const anchorDoc = $documentNodes.get(($selectedCluster ?? $selectedFriezeImage)?.baseDocId);
+        const isAnchorMissing = anchorDoc && !$selectedNodes.some(d => d.id === anchorDoc.id);
+        const base = isAnchorMissing ? [...$selectedNodes, anchorDoc] : $selectedNodes;
         return base.filter(d => $selectedDocuments.has(d.id));
-    })());
-    let needsSelection = $derived($selectedViz && !$selectedNodes.length && matrixScope !== "full");
-    $effect.pre(() => {
-        if (matrixScope) selectedCluster.set(null);
     });
+    let needsSelection = $derived($selectedViz && !$selectedNodes.length && matrixScope !== "full");
+
+    function selectImage(image) {
+        selectedFriezeImage.set(image);
+        selectedCluster.set(null);
+    }
+
+    function selectCluster(cluster) {
+        selectedCluster.set(cluster);
+        if (cluster) selectedFriezeImage.set(null);
+    }
 </script>
 
 <SplitLayout>
@@ -122,7 +124,7 @@
                     <span class="tag is-small ml-3">{i18n("hint", t)}</span>
                 </div>
             {:else if layout.left === "imageStemma" && $selectedFriezeImage}
-                {@const baseDoc = $selectedNodes.find(d => d.id === $selectedFriezeImage.baseDocId)}
+                {@const baseDoc = $documentNodes.get($selectedFriezeImage.baseDocId)}
                 {@const title = $nodeTitles[$selectedFriezeImage.baseDocId] || baseDoc?.title}
                 {@const imgData = parseImgRef($selectedFriezeImage.imageId)}
                 <h4 class="title is-6 mb-0 px-2 panel-title">
@@ -153,7 +155,7 @@
                     documents={friezeDocuments}
                     startImageId={$selectedFriezeImage?.imageId ?? null}
                     baseDocId={$selectedFriezeImage?.baseDocId ?? null}
-                    onanchorselect={image => selectedFriezeImage.set(image)}
+                    onanchorselect={selectImage}
                 />
             {/if}
         </div>
@@ -178,7 +180,7 @@
                     columns={$matches.columns}
                     isInStemma={$selectedViz === "spatialFrieze"}
                     pairCat={$pairCat} {clusterStore}
-                    onanchorselect={image => selectedFriezeImage.set(image)}/>
+                    onanchorselect={selectImage}/>
             {/if}
         </div>
     {/snippet}
@@ -190,14 +192,14 @@
                 <select bind:value={$selectedViz}>
                     <option value="">{i18n("selectViz", t)}</option>
                     {#each vizOptions as opt}
-                        <option value={opt.id}>{i18n(opt.id, t)}</option>
+                        <option value={opt}>{i18n(opt, t)}</option>
                     {/each}
                 </select>
             </div>
             {#if $selectedViz}
                 <DownloadPng targetId={$selectedViz === "spatialFrieze" ? "spatial-frieze" : "doc-set-matrix"} filename={$selectedViz} svgExport={true}/>
                 <div class="select is-small">
-                    <select bind:value={matrixScope}>
+                    <select bind:value={matrixScope} onchange={() => selectedCluster.set(null)}>
                         <option value="selected">{i18n("selectedDocs", t)}</option>
                         <option value="full">{i18n("fullDocSet", t)}</option>
                     </select>
@@ -217,7 +219,7 @@
                 </div>
             {:else if $selectedViz === "spatialFrieze"}
                 <div class="select is-small">
-                    <select bind:value={friezeMode}>
+                    <select bind:value={friezeMode} onchange={() => selectedCluster.set(null)}>
                         <option value="page">{i18n("byPage", t)}</option>
                         <option value="image">{i18n("byImage", t)}</option>
                     </select>
@@ -249,10 +251,11 @@
                     documents={friezeDocuments}
                     {visiblePairs}
                     {documentNodes}
-                    isInStemma={true} {stemmaStore}
+                    {stemmaStore}
                     mode={friezeMode}
-                    onimageselect={image => { selectedFriezeImage.set(image); selectedCluster.set(null); }}
-                    onclusterselect={cluster => { selectedCluster.set(cluster); selectedFriezeImage.set(null); }}
+                    selectedCluster={$selectedCluster}
+                    onimageselect={selectImage}
+                    onclusterselect={selectCluster}
                 />
             {/if}
         </div>

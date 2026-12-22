@@ -10,8 +10,9 @@
         visiblePairs,   // store
         documentNodes,  // store
         mode = "image",
+        selectedCluster = null,
         onimageselect,
-        onclusterselect
+        onclusterselect = () => {}
     } = $props();
 
     // stores provided by stemmaStore (unchanged)
@@ -20,7 +21,9 @@
 
     let baseDocId = $state(null);
     let selectedIndex = $state(null);
-    let selectedClusterSig = $state(null);
+    let selectedClusterSig = $derived(
+        selectedCluster?.baseDocId === baseDocId ? clusterSignature(selectedCluster.docIds) : null
+    );
     let clusterMode = $state(false);
     let clusterOrder = $state("documents");
     let hoveredDocs = $state(new Set());
@@ -239,23 +242,23 @@
     // side effects (formerly `$:` statements that assigned state)
 
     $effect(() => {
-        if (!clusterMode) selectedClusterSig = null;
-    });
-
-    $effect(() => {
         if (documents.length && !documents.find(n => n.id === baseDocId && n.images?.length)) {
             const validDoc = documents.find(n => n.images?.length);
-            baseDocId = validDoc?.id || null;
-            selectedIndex = null;
+            selectBaseDoc(validDoc?.id || null);
         }
     });
 
     $effect(() => {
         if (mode) {
             selectedIndex = null;
-            selectedClusterSig = null;
         }
     });
+
+    function selectBaseDoc(docId) {
+        baseDocId = docId;
+        selectedIndex = null;
+        onclusterselect(null);
+    }
 
     function navigate(delta) {
         const n = items.length;
@@ -268,7 +271,6 @@
     }
 
     function handleClick(index) {
-        selectedClusterSig = null;
         selectedIndex = index;
         if (mode === "image") {
             const img = friezeData.imageItems[index];
@@ -276,6 +278,9 @@
         } else {
             const pageItem = friezeData.pageItems[index];
             const firstImg = pageItem.images[0];
+            if (pageItem.images.length > 1) {
+                console.warn(`Page ${pageItem.page} has ${pageItem.images.length} images: only the first one is displayed`);
+            }
             onimageselect({
                 imageId: firstImg?.id || null,
                 baseDocId,
@@ -287,19 +292,18 @@
 
     function handleClusterClick(cluster) {
         const sig = clusterSignature(cluster.docIds);
-        selectedClusterSig = selectedClusterSig === sig ? null : sig;
         selectedIndex = null;
-        if (selectedClusterSig) {
-            const imageIds = new Set(
-                items
-                    .filter(it => clusterSignature(it.matchedDocs) === sig)
-                    .map(it => it.id ?? it.images?.[0]?.id)
-                    .filter(Boolean)
-            );
-            onclusterselect({ baseDocId, docIds: cluster.docIds, imageIds });
-        } else {
+        if (selectedClusterSig === sig) {
             onclusterselect(null);
+            return;
         }
+        const imageIds = new Set(
+            items
+                .filter(it => clusterSignature(it.matchedDocs) === sig)
+                .map(it => it.id ?? it.images?.[0]?.id)
+                .filter(Boolean)
+        );
+        onclusterselect({ baseDocId, docIds: cluster.docIds, imageIds });
     }
 
     function handleClusterHover(cluster) {
@@ -421,7 +425,7 @@
         <div class="is-flex is-align-items-center" style="gap: 0.75rem;">
             <h4 class="title is-6 my-2">{i18n("base", t)}</h4>
             <label class="checkbox is-size-7 is-flex is-align-items-center">
-                <input type="checkbox" bind:checked={clusterMode} class="mr-1"/>
+                <input type="checkbox" bind:checked={clusterMode} onchange={() => onclusterselect(null)} class="mr-1"/>
                 {i18n("clusters", t)}
             </label>
         </div>
@@ -438,8 +442,7 @@
                     class:is-inactive={hoveredDocs.size > 0 && !hoveredDocs.has(node.id) && node.id !== baseDocId}
                     onclick={() => {
                         if (isEmpty) return;
-                        baseDocId = node.id;
-                        selectedIndex = null;
+                        selectBaseDoc(node.id);
                     }}>
                     {title.length > 15 ? title.slice(0, 13) + "…" : title}
                 </button>

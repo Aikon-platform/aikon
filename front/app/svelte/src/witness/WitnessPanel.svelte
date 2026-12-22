@@ -14,8 +14,6 @@
     let { viewTitle = "", witness = {}, editUrl = "" } = $props();
 
     // let choices = {};
-    let openContents = $state(new Set());
-
     onMount(async () => {
         const url = `${window.location.origin}/${appName}/witness/select`;
         try {
@@ -27,13 +25,11 @@
         }
     });
 
+    let openContents = $state(new Set());
     function showContent(id) {
-        if (openContents.has(id)) {
-            openContents.delete(id);
-        } else {
-            openContents.add(id);
-        }
-        openContents = new Set(openContents);
+        const values = new Set(openContents);
+        values.delete(id) || values.add(id);
+        openContents = values;
     }
 </script>
 
