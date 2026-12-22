@@ -25,7 +25,7 @@ import Toolbar from "../../Toolbar.svelte";
 const  {
     selectedRegions,
     comparedRegions,
-    excludedCategories,
+    displayedCategories,
     similarityScoreCutoff,
     propagateRecursionDepth,
     propagateFilterByRegions,
@@ -71,6 +71,7 @@ const tooltipText =
         : "Les correspondances propagées correspondent à des correspondances exactes à des images ayant une correspondance exacte avec l'image actuelle. Il peut y avoir jusqu'à 6 images reliant l'image actuelle à une correspondance propagée.";
 
 const categoriesChoices = [
+    { value: 0, label: cat.noCatLabel, prefix: cat.noCatSvg, prefixType: "svg" },
     { value: 1, label: cat.exactLabel, prefix: cat.exactSvg, prefixType: "svg" },
     { value: 2, label: cat.partialLabel, prefix: cat.partialSvg, prefixType: "svg" },
     { value: 3, label: cat.semanticLabel, prefix: cat.semanticSvg, prefixType: "svg" },
@@ -119,7 +120,7 @@ async function fetchSimilarityScoreRange() {
 }
 
 const setSimilarityScoreCutoff = (v) => similarityScoreCutoff.set(v);
-const setExcludedCategories = (_excludedCategories) => excludedCategories.set(_excludedCategories);
+const setDisplayedCategories = (categories) => displayedCategories.set(categories);
 const setPropagateRecursionDepth = (v) => propagateRecursionDepth.set(v);
 const setPropagateFilterByRegions = (checked) => propagateFilterByRegions.set(checked);
 const setComparedRegions = (selectedRegionsIds) => {
@@ -189,11 +190,11 @@ const t = {
                         <InputDropdown choicesItems={categoriesChoices}
                             multiple={true}
                             placeholder="..."
-                            start={$excludedCategories}
+                            start={$displayedCategories}
                             lightDisplay={true}
-                            title={appLang==="fr" ? "Catégories masquées" : "Hidden categories"}
+                            title={appLang==="fr" ? "Catégories affichées" : "Displayed categories"}
+                            onupdatevalues={setDisplayedCategories}
                             selectAll={true}
-                            onupdatevalues={setExcludedCategories}
                         />
                     </div>
                 </div>

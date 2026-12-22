@@ -1,7 +1,7 @@
 import {derived, get, writable} from "svelte/store";
 import {errorMsg, initPagination, pageUpdate} from "../../utils.svelte.js";
 import {appName, csrfToken} from "../../constants.js";
-import {noId} from "./similarityCategory.js";
+import {exactId, noId, notCatId, partialId, semanticId, userId} from "./similarityCategory.js";
 import {isSameWitness, parseImgRef} from "../types.js";
 
 /**
@@ -43,8 +43,7 @@ import {isSameWitness, parseImgRef} from "../types.js";
  * @property {number} similarityScoreCutoff
  */
 /**
- * @typedef SimilarityToolbarParamsType
- *      all params defined in SimilarityToolbar
+ * @typedef SimilarityToolbarParamsType all params defined in SimilarityToolbar
  * @type {object}
  * @property {PropagateParamsType} propagate
  * @property {SimilarityParamsType} similarity
@@ -74,14 +73,16 @@ function createSimilarityStore() {
     selectedRegions.subscribe((value) => localStorage.setItem("selectedRegions", JSON.stringify(value)));
 
     /** @type {writable<number[]>} */
-    const excludedCategories = writable(JSON.parse(localStorage.getItem("excludedCategories")) || []);
-    excludedCategories.subscribe((value) => localStorage.setItem("excludedCategories", JSON.stringify(value)));
+    const displayedCategories = writable(JSON.parse(localStorage.getItem("displayedCategories")) || [notCatId, exactId, partialId, semanticId, userId]);
+    displayedCategories.subscribe((value) => localStorage.setItem("displayedCategories", JSON.stringify(value)));
 
     /** @type {writable<number?>} RegionPairs below this score will be hidden from the user */
     const similarityScoreCutoff = writable(JSON.parse(localStorage.getItem("similarityScoreCutoff")) || undefined);
     similarityScoreCutoff.subscribe((value) => {
         // since the 1st value is undefined, we need to ensure we're not writing this to localStorage
-        if (value!=null) localStorage.setItem("similarityScoreCutoff", JSON.stringify(value))
+        if (value != null) {
+            localStorage.setItem("similarityScoreCutoff", JSON.stringify(value))
+        }
     });
 
     /** @type {writable<number[]>} */
@@ -101,8 +102,8 @@ function createSimilarityStore() {
     }));
 
     /** @type {writable<SimilarityParamsType>} no localStorage syncing since individual stores are aldready synced */
-    const similarityParams = derived([excludedCategories, selectedRegions, similarityScoreCutoff], ([$excludedCategories, $selectedRegions, $similarityScoreCutoff]) => ({
-        excludedCategories: $excludedCategories,
+    const similarityParams = derived([displayedCategories, selectedRegions, similarityScoreCutoff], ([$displayedCategories, $selectedRegions, $similarityScoreCutoff]) => ({
+        displayedCategories: $displayedCategories,
         regions: $selectedRegions,
         similarityScoreCutoff: $similarityScoreCutoff
     }));
@@ -332,9 +333,9 @@ function createSimilarityStore() {
             setVisible: (v) => { visible = v; if (v) fetchRow(); },
             filtered: sameWitnessFilter(isInModal
                 ? derived(items, $i => $i.filter(([, , , , , cat]) => cat !== noId))
-                : derived([items, excludedCategories, similarityScoreCutoff], ([$i, $e, $s]) =>
+                : derived([items, displayedCategories, similarityScoreCutoff], ([$i, $d, $s]) =>
                     $i.filter(([score, , , , , cat]) =>
-                        !$e.includes(cat) && (score == null || $s == null || Number(score) >= $s)
+                        $d.includes(cat ?? notCatId) && (score == null || $s == null || Number(score) >= $s)
                     )
                 )),
             destroy: () => unsubs.forEach(fn => fn())
@@ -350,7 +351,7 @@ function createSimilarityStore() {
         currentPageId,
         currentPage,
         comparedRegions,
-        excludedCategories,
+        displayedCategories,
         qImgs,
         pageQImgs,
         showSameWitness,

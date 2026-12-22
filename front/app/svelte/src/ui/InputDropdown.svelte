@@ -416,6 +416,7 @@
         background-color: var(--contrasted);
         color: var(--bulma-text);
         border: var(--default-border);
+        margin-bottom: 4px;
     }
     .input-dropdown-select.is-multiple :global(.choices__inner .dropdown-item .choices__button) {
         padding-right: 0.5em;

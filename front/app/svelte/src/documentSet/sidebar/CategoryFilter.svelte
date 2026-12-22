@@ -1,8 +1,6 @@
 <script>
     import CategoryButton from "../../regions/similarity/CategoryButton.svelte";
 
-
-
     /**
      * @typedef {Object} Props
      * @property {any} categories
