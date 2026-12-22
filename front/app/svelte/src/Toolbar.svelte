@@ -51,7 +51,7 @@
                         <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
                               stroke-width="1.5" d="M12 3v18m0 0l8.5-8.5M12 21l-8.5-8.5"></path>
                     </svg>
-                    <TooltipGeneric tooltipState={tooltipText}/>
+                    <TooltipGeneric {tooltipText}/>
                 </button>
             </div>
         {/if}

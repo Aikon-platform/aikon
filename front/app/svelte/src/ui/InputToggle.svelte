@@ -7,16 +7,18 @@
 -->
 <script>
     import { getContext } from "svelte";
+    import TooltipGeneric from "./TooltipGeneric.svelte";
 
     /**
      * @typedef {Object} Props
      * @property {String} toggleLabel
+     * @property {String} [toggleDesc]
      * @property {Boolean} [start]
      * @property {Boolean} [buttonDisplay]
      */
 
     /** @type {Props} */
-    let { toggleLabel, start = false, buttonDisplay = false, onupdatechecked } = $props();
+    let { toggleLabel, toggleDesc, start = false, buttonDisplay = false, onupdatechecked } = $props();
 
     const htmlId = `input-toggle-${window.crypto.randomUUID()}`;
 
@@ -31,20 +33,15 @@
     function setChecked(value) {
         isChecked = value;
         onupdatechecked(isChecked);
-    };
+    }
 
     function resetInputCheckbox() {
         setChecked(start);
     }
-
-    const toggleOnClick = (e) => {
-        e.preventDefault;
-        setChecked(!isChecked);
-    }
-
+    const toggleOnClick = () => setChecked(!isChecked);
 </script>
 
-<button id={htmlId} name={htmlId} aria-label={toggleLabel} onclick={(e) => toggleOnClick(e)}
+<button type="button" id={htmlId} name={htmlId} aria-label={toggleLabel} onclick={toggleOnClick}
         class="input-checkbox-wrapper is-ghost is-flex is-align-items-center is-justify-content-center p-2 pl-3 pr-3"
         class:is-checked={isChecked} class:is-clickable={buttonDisplay} class:button={buttonDisplay}>
     <span class="switch mr-2">
@@ -53,6 +50,9 @@
         </span>
     </span>
     <span class="label">{toggleLabel}</span>
+    {#if toggleDesc}
+        <TooltipGeneric targetHtmlId={htmlId} tooltipText={toggleDesc}/>
+    {/if}
 </button>
 
 <style>

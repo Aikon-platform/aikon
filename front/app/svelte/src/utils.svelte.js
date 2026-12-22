@@ -7,6 +7,7 @@ export const errorMsg = writable("");
 export let msgImages = writable([]);
 
 const isString = (x) => typeof x === "string" || x instanceof String;
+export const maxDecimal = (nb, decimals = 3) => parseFloat((nb).toFixed(decimals));
 
 const u = {
     "delete": { en: "Delete", fr: "Supprimer"},

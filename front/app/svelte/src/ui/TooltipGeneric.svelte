@@ -62,6 +62,9 @@ onDestroy(() => {
 </span>
 
 <style>
+.tooltip {
+    font-size: 0.8em;
+}
 .tooltip.display {
     visibility: visible;
     opacity: 1;
@@ -70,9 +73,11 @@ onDestroy(() => {
     width: auto; /** very thin by default */
 }
 .tooltip-mid {
-    width: max(150px, 20vw)
+    width: max(150px, 20vw);
+    white-space: normal;
 }
 .tooltip-wide {
     width: max(300px, 30vw);
+    white-space: normal;
 }
 </style>

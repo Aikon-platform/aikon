@@ -11,7 +11,7 @@ import { derived } from "svelte/store";
 import { similarityStore } from "./similarityStore.js";
 import * as cat from "./similarityCategory";
 import { appLang } from "../../constants.js";
-import { colorDot, shorten } from "../../utils.svelte.js";
+import {colorDot, i18n, shorten} from "../../utils.svelte.js";
 
 import InputSlider from "../../ui/InputSlider.svelte";
 import InputToggle from "../../ui/InputToggle.svelte";
@@ -131,6 +131,13 @@ const setComparedRegions = (selectedRegionsIds) => {
     })
     selectedRegions.set(newSelectedRegions);
 }
+
+const t = {
+    byRegions: {
+        en: "When enabled, only selected documents will be used for propagation.",
+        fr: "Quand activé, seules les documents sélectionnées sont utilisés pour la propagation."
+    },
+}
 </script>
 
 <svelte:window/>
@@ -221,6 +228,7 @@ const setComparedRegions = (selectedRegionsIds) => {
                              onupdatechecked={setPropagateFilterByRegions}
                              start={$propagateFilterByRegions}
                              buttonDisplay={true}
+                             toggleDesc={i18n("byRegions", t)}
                         />
                     </div>
                 </div>

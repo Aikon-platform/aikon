@@ -34,6 +34,7 @@
 -->
 <script>
     import { onMount, onDestroy, getContext, mount, unmount } from "svelte";
+    import { maxDecimal } from "../utils.svelte.js";
 
     import "nouislider/dist/nouislider.css";
     import noUiSlider from "nouislider";
@@ -151,13 +152,13 @@
 </script>
 
 <div>
-    <span>{title} ({selectedValues.map(v => v.toFixed(3)).join(" – ")})</span>
+    <span>{title} ({selectedValues.map(v => maxDecimal(v)).join(" – ")})</span>
     <div class="slider-outer-wrapper is-flex flex-direction-row">
-        <span class="range-marker">{minVal.toFixed(3)}</span>
+        <span class="range-marker">{maxDecimal(minVal)}</span>
         <div class="slider-wrapper">
             <div class="slider" bind:this={slider}></div>
         </div>
-        <span class="range-marker">{maxVal.toFixed(3)}</span>
+        <span class="range-marker">{maxDecimal(maxVal)}</span>
     </div>
 </div>
 
