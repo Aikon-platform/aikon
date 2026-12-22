@@ -32,9 +32,9 @@ Propagation logic:
         onanchorselect
     } = $props();
 
-    let startFromImage = false;
+    let startFromImage = $state(false);
 
-    const { edges, nodePositions, nodeTitles, updateNodeTitle, updateEdgeLabel, addEdge } = stemmaStore;
+    const { edges, nodePositions, nodeTitles, updateNodeTitle, updateEdgeLabel, addEdge } = $derived(stemmaStore);
 
     const interaction = createStemmaInteraction(stemmaStore);
     const { transform, dragOverride, drawingEdge } = interaction;
@@ -58,10 +58,10 @@ Propagation logic:
 
     const IMG_SIZE = 150;
     let svgEl = $state(), containerEl;
-    let width = 800, height = 600;
+    let width = $state(800), height = $state(600);
 
-    let editingNode = null;
-    let editingEdge = null;
+    let editingNode = $state(null);
+    let editingEdge = $state(null);
 
     const stemmaMenu = createStemmaMenu(stemmaStore, {
         onRename: node => editingNode = { id: node.docId, title: $nodeTitles[node.docId] || node.title, color: node.color },
@@ -116,17 +116,17 @@ Propagation logic:
         }
     })
 
-    function orderRank(doc) {
-        return [doc?.min_date ?? Infinity, doc?.title ?? "", doc?.id ?? Infinity];
-    }
-    function isEarlier(a, b) {
-        const [da, ta, ia] = orderRank(a), [db, tb, ib] = orderRank(b);
-        if (da !== db) return da < db;
-        const c = ta.localeCompare(tb);
-        return c !== 0 ? c < 0 : ia < ib;
-    }
+    // function orderRank(doc) {
+    //     return [doc?.min_date ?? Infinity, doc?.title ?? "", doc?.id ?? Infinity];
+    // }
+    // function isEarlier(a, b) {
+    //     const [da, ta, ia] = orderRank(a), [db, tb, ib] = orderRank(b);
+    //     if (da !== db) return da < db;
+    //     const c = ta.localeCompare(tb);
+    //     return c !== 0 ? c < 0 : ia < ib;
+    // }
 
-    const handleNavigate = ({ index, item }) => clickedRegionIdx = index ?? 0;
+    // const handleNavigate = ({ index, item }) => clickedRegionIdx = index ?? 0;
 
     const pairIndex = $derived.by(() => {
         const idx = new Map();
@@ -156,8 +156,8 @@ Propagation logic:
         )
     );
 
-    let modalOpen = false;
-    let clickedRegionIdx = 0;
+    let modalOpen = $state(false);
+    let clickedRegionIdx = $state(0);
     let visibleRegions = $derived(stemmaImages.nodes.filter(n => n.img).map(n => new RegionItem(n.img)));
 
     const openImg = (node) => {

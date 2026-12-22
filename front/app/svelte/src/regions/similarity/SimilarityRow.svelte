@@ -21,11 +21,12 @@
     /** @type {Props} */
     let { qImg, isInModal = false } = $props();
 
+    // svelte-ignore state_referenced_locally
     const row = similarityStore.createRowStore(qImg, isInModal);
     const { loading, propagatedLoading, error, propagated, filtered, fetchRow, showSameWitness } = row;
     const { selectedRegions, currentPageId } = similarityStore;
 
-    const qImgItem = RegionItem.fromImg(qImg);
+    const qImgItem = $derived(RegionItem.fromImg(qImg));
     const manifest = getContext("manifest");
 
     const t = {
@@ -62,7 +63,7 @@
     let sLen = $derived(Object.keys($selectedRegions[currentPageId] || {}).length);
 
     // Lazy loading
-    let hasBeenVisible = $state(isInModal);
+    let hasBeenVisible = $derived(isInModal);
     let rowEl = $state();
 
     let noRegionsSelected = $derived(!isInModal && sLen === 0);
@@ -171,7 +172,7 @@
             <div class="new-similarity control pt-2">
                 <div class="tags has-addons" style="flex-wrap: nowrap">
                     <input bind:value={sImg} class="input is-small tag" type="text" placeholder="{i18n('newMatch', t)}"/>
-                    <button class="button is-small tag is-link is-center" onclick={addMatch}>
+                    <button class="button is-small tag is-link is-center" onclick={addMatch} title="{i18n('newMatch', t)}">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
                             <path fill="currentColor" d="M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 144L48 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l144 0 0 144c0 17.7 14.3 32 32 32s32-14.3 32-32l0-144 144 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-144 0 0-144z"/>
                         </svg>

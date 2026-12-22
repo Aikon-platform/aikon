@@ -76,10 +76,16 @@
     {#if isOpen}
         <ul class="autocomplete-list is-wide">
             {#each filteredItems as item, index}
-                <li class:selected={index === selectedIndex}
-                    onclick={() => selectItem(item)} onkeyup={null}>
+                <!-- svelte-ignore a11y_click_events_have_key_events -->
+                <li id="{id}-option-{index}" role="option" tabindex="-1"
+                    class:selected={index === selectedIndex} aria-selected={index === selectedIndex}
+                    onclick={() => selectItem(item)}>
                     {item.label}
                 </li>
+<!--                <li class:selected={index === selectedIndex}-->
+<!--                    onclick={() => selectItem(item)} onkeyup={null}>-->
+<!--                    {item.label}-->
+<!--                </li>-->
             {/each}
         </ul>
     {/if}

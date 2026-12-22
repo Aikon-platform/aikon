@@ -8,11 +8,6 @@
 <script>
     import { getContext } from "svelte";
 
-    ///////////////////////////////////////////
-
-
-
-
     /**
      * @typedef {Object} Props
      * @property {String} toggleLabel
@@ -29,6 +24,7 @@
     const unsub = resetTriggerContext?.subscribe(resetInputCheckbox);
     $effect(() => () => unsub?.());
 
+    // svelte-ignore state_referenced_locally
     let isChecked = $state(start);
 
     // update state and dispatch new value

@@ -33,15 +33,12 @@
         better set min and max first way above expected start value
 -->
 <script>
-    import { onMount, onDestroy, getContext, mount } from "svelte";
+    import { onMount, onDestroy, getContext, mount, unmount } from "svelte";
 
     import "nouislider/dist/nouislider.css";
     import noUiSlider from "nouislider";
 
     import TooltipGeneric from "./TooltipGeneric.svelte";
-    import {makeTooltipGenericState} from "./tooltipGenericState.svelte";
-
-    /** @typedef {import("./tooltipGenericState.svelte").TooltipGenericState} TooltipGenericState */
 
     /**
      * @typedef {Object} Props
@@ -66,40 +63,24 @@
         onupdateslider
     } = $props();
 
-    const sliderHtmlId = `slider-${crypto.randomUUID()}`;
+    // svelte-ignore state_referenced_locally
     const isRange = Array.isArray(start) && start.length === 2 && start.every(n => !isNaN(parseFloat(n)));  // true if number, number
 
-    const handleHtmlIds = isRange
-        ? [crypto.randomUUID(), crypto.randomUUID()].map(id => `noUi-handle-${id}`)
-        : [`noUi-handle-${crypto.randomUUID()}`];
-
-    // noUiSlider object
-    let slider = $state();
+    // slider element, holds the noUiSlider object
+    let slider;
     // defined in onMount
     let handleTooltips = $state([]);
 
     /** @type {number | number[]} if isRange, [min,max] ; otherwise, 1 number*/
+    // svelte-ignore state_referenced_locally
     let selectedVal = $state(start);
-
-    /**
-     * HTML IDs mapped to state, to dynamically update the tooltip's value whenever `selectedVal` changes
-     * @type {{ [x: string]: TooltipGenericState }}
-     */
-    const tooltipStates = Object.fromEntries(
-        handleHtmlIds.map(htmlId => [htmlId, makeTooltipGenericState()])
-    )
-
-    // when `selectedVal` is updated, update `tooltipStates`.
-    $effect(() => {
-        const values = Array.isArray(selectedVal) ? selectedVal : [selectedVal];
-        handleHtmlIds.forEach((htmlId, i) =>
-            tooltipStates[htmlId].tooltipText = values[i]
-        );
-    })
+    const selectedValues = $derived(Array.isArray(selectedVal) ? selectedVal : [selectedVal]);
 
     let prevValue = null;
-    let prevStart = $state(start);
-    let prevRange = $state({ min: minVal, max: maxVal });
+    // svelte-ignore state_referenced_locally
+    let prevStart = start;
+    // svelte-ignore state_referenced_locally
+    let prevRange = { min: minVal, max: maxVal };
 
     // helpers
 
@@ -107,7 +88,7 @@
      * and when its value is updated, reset InputSlider
      */
     const resetTriggerContext = getContext("resetTrigger");
-    resetTriggerContext?.subscribe(() => slider?.noUiSlider?.reset());
+    const unsubscribeResetTrigger = resetTriggerContext?.subscribe(() => slider?.noUiSlider?.reset());
 
     const round = n => Number(n.toFixed(roundTo));
     const roundVal = v => Array.isArray(v) ? v.map(round) : round(v);
@@ -121,7 +102,7 @@
         if (caller === "set" || emitOnUpdate) {
             if (!valuesEqual(val, prevValue)) {
                 prevValue = val;
-                onupdateslider(val);
+                onupdateslider?.(val);
             }
         }
     }
@@ -130,7 +111,7 @@
 
     // update range if minVal/maxVal change in the parent component
     $effect(() => {
-        if (slider?.noUiSlider && (minVal !== prevRange.min || maxVal !== prevRange.max)) {
+        if ((minVal !== prevRange.min || maxVal !== prevRange.max) && slider?.noUiSlider) {
             prevRange = { min: minVal, max: maxVal };
             slider.noUiSlider.updateOptions({ range: { min: minVal, max: maxVal } }, false);
         }
@@ -138,7 +119,7 @@
 
     // update start if the parent changes `start`
     $effect(() => {
-        if (slider?.noUiSlider && !valuesEqual(roundVal(start), roundVal(prevStart))) {
+        if (!valuesEqual(roundVal(start), roundVal(prevStart)) && slider?.noUiSlider) {
             prevStart = start;
             slider.noUiSlider.set(start, false);
             selectedVal = roundVal(start);
@@ -146,32 +127,35 @@
     });
 
     onMount(() => {
-        slider = document.getElementById(sliderHtmlId);
         noUiSlider.create(slider, {
             start,
             step,
             connect: isRange ? true : "lower",
             range: { min: minVal, max: maxVal },
-            handleAttributes: handleHtmlIds.map(id => ({ id }))
         });
         slider.noUiSlider.on("update", () => handleSliderEvent("update"));
         slider.noUiSlider.on("set", () => handleSliderEvent("set"));
 
-        handleTooltips = handleHtmlIds.map((id, i) => mount(TooltipGeneric, {
-            target: document.getElementById(id),
-            props: { tooltipState: tooltipStates[id] }
+        const handles = slider.querySelectorAll(".noUi-handle");
+        handleTooltips = [...handles].map((handle, i) => mount(TooltipGeneric, {
+            target: handle,
+            props: { get tooltipText() { return String(selectedValues[i]); } }
         }));
     });
 
-    onDestroy(() => slider?.noUiSlider?.destroy());
+    onDestroy(() => {
+        unsubscribeResetTrigger?.();
+        handleTooltips.forEach(tooltip => unmount(tooltip));
+        slider?.noUiSlider?.destroy();
+    });
 </script>
 
 <div>
-    <span>{title} ({selectedVal.toFixed(3)})</span>
+    <span>{title} ({selectedValues.map(v => v.toFixed(3)).join(" – ")})</span>
     <div class="slider-outer-wrapper is-flex flex-direction-row">
         <span class="range-marker">{minVal.toFixed(3)}</span>
         <div class="slider-wrapper">
-            <div class="slider" id={sliderHtmlId}></div>
+            <div class="slider" bind:this={slider}></div>
         </div>
         <span class="range-marker">{maxVal.toFixed(3)}</span>
     </div>

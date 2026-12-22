@@ -15,9 +15,6 @@
     import {connectedComponents} from "../clusters/clusterStore.js";
     import {pageSize} from "../../constants.js";
 
-
-
-
     /**
      * @typedef {Object} Props
      * @property {any} documentSetStore
@@ -34,7 +31,7 @@
         witOfDigit
     } = $props();
 
-    const {imageNodes, sortedDocumentNodes, patchPairs} = documentSetStore;
+    const {imageNodes, sortedDocumentNodes, patchPairs} = $derived(documentSetStore);
 
     const CATS = [1, 2, 3, 5];
     /** uncategorized pairs (0) are only listed when comparing exactly 2 witnesses */

@@ -5,7 +5,9 @@
 
     let { item, recordsStore } = $props();
 
+    // svelte-ignore state_referenced_locally
     let finished = $state(item.is_finished);
+    // svelte-ignore state_referenced_locally
     let task_status = $state(item.status);
 
     const updateItemStatus = (_item) => {

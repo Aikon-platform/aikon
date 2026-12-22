@@ -13,61 +13,51 @@
 <script>
 import { onMount, onDestroy } from "svelte";
 
-/** @typedef {import("./tooltipGenericState.svelte").TooltipGenericState} TooltipGenericState */
-
 /**
  * @typedef {Object} Props
- * @property {TooltipGenericState} tooltipState
- * @property {any} targetHtmlId
+ * @property {string} [tooltipText]
+ * @property {any} [targetHtmlId]
  */
 
 /** @type {Props} */
-let { tooltipState, targetHtmlId } = $props();
-const tooltipText = $derived(tooltipState?.tooltipText || "");
+let { tooltipText = "", targetHtmlId } = $props();
 
-const htmlId = `tooltip-generic-${window.crypto.randomUUID()}`;
+let tooltipEl;
 
 // set the width of a tooltip based on the value of tooltipText
-let tooltipWidthClass = $state();
-const setTooltipWidthClass = (_tooltipText) =>
-    tooltipWidthClass =
-        _tooltipText.length > 100 ? "tooltip-wide"
-            : _tooltipText.length > 20 ? "tooltip-mid"
-                : "tooltip-thin";
+const tooltipWidthClass = $derived(
+    tooltipText.length > 100 ? "tooltip-wide"
+        : tooltipText.length > 20 ? "tooltip-mid"
+            : "tooltip-thin"
+);
 
 let targetEl = undefined;
 let displayTooltip = $state(false);
 
-const onMouseover = () => displayTooltip = true;
-const onMouseout = () => displayTooltip = false;
-const onClick = () => displayTooltip = !displayTooltip;
-
-$effect(() => {
-    setTooltipWidthClass(tooltipText);
-});
+const show = () => displayTooltip = true;
+const hide = () => displayTooltip = false;
 
 onMount(() =>  {
     targetEl =
         targetHtmlId ?
             document.getElementById(targetHtmlId) :
-            document.getElementById(htmlId).parentElement;
+            tooltipEl.parentElement;
     if ( targetHtmlId && !targetEl ) {
         console.error(`TooltipGeneric: element with ID ${targetHtmlId} not found, defaulting to the parent element`);
-        targetEl = document.getElementById(htmlId).targetElement;
+        targetEl = tooltipEl.parentElement;
     }
-    targetEl.addEventListener("mouseover", onMouseover);
-    targetEl.addEventListener("mouseout", onMouseout);
-    targetEl.addEventListener("click", onClick);
+    targetEl.addEventListener("mouseenter", show);
+    targetEl.addEventListener("mouseleave", hide);
+    targetEl.addEventListener("click", show);
 })
 onDestroy(() => {
-    targetEl.removeEventListener("mouseover", onMouseover);
-    targetEl.removeEventListener("mouseout", onMouseout);
-    targetEl.removeEventListener("click", onClick);
+    targetEl?.removeEventListener("mouseenter", show);
+    targetEl?.removeEventListener("mouseleave", hide);
+    targetEl?.removeEventListener("click", show);
 })
 </script>
 
-
-<span id={htmlId} class="tooltip {tooltipWidthClass} {displayTooltip ? 'display' : ''}">
+<span bind:this={tooltipEl} class="tooltip {tooltipWidthClass} {displayTooltip ? 'display' : ''}">
     {tooltipText}
 </span>
 

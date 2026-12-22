@@ -52,6 +52,7 @@
     };
 
     let step = $state("bbox");
+    // svelte-ignore state_referenced_locally
     let categories = $state(Object.fromEntries(conflicts.map(c => [c.img, Math.min(...c.categories)])));
     let drop = $derived(keep === q ? s : q);
     let next = $derived(step === "bbox" && conflicts.length > 0);
@@ -76,7 +77,7 @@
         <div class="is-flex is-gap-4">
             {#each [q, s] as img (img)}
                 <div class="is-clickable has-text-centered" style:opacity={img === keep ? 1 : 0.5}
-                     onclick={() => keep = img} onkeyup={null}>
+                     onclick={() => keep = img} onkeyup={null} role="button" tabindex="0">
                     <RegionCard
                         item={RegionItem.fromImg(img)}
                         height={250} isInModal={true}

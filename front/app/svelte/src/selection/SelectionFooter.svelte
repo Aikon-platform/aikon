@@ -9,7 +9,7 @@
             : _isRegion
     );
 
-    const { isSaved, selection } = selectionStore;
+    const { isSaved, selection } = $derived(selectionStore);
 </script>
 
 <footer class="modal-card-foot is-center">

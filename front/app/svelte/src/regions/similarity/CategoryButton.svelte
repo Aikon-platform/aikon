@@ -20,12 +20,12 @@
         padding = "px-2"
     } = $props();
 
-    const categoryTitle = categoryInfo[category].title;
+    const categoryTitle = $derived(categoryInfo[category].title);
 
-    const t = {
+    const t = $derived({
         categorize: {en: `Categorize as “${categoryTitle}”`, fr: `Catégoriser comme « ${categoryTitle} »`},
         uncategorize: {en: `Remove “${categoryTitle}” category`, fr: `Retirer la catégorie « ${categoryTitle} »`},
-    }
+    });
 
     const catTitle = () => {
         if (!selectable) return categoryTitle
@@ -33,7 +33,7 @@
     }
 </script>
 
-<span class="tag py-4 {padding} {selectable ? 'is-hoverable' : ''}" class:is-selected={isSelected}
+<span class="tag py-4 {padding} {selectable ? 'is-hoverable' : ''}" class:is-selected={isSelected} role="button" tabindex="0"
       onclick={() => toggle(category)} onkeyup={null} title={catTitle()}>
     {@html categoryInfo[category].svg}
 </span>

@@ -3,12 +3,10 @@
     import {slide} from "svelte/transition";
     import TooltipGeneric from "./ui/TooltipGeneric.svelte";
     import {appLang} from "./constants.js";
-    import {makeTooltipGenericState} from "./ui/tooltipGenericState.svelte";
-
-    /** @typedef {import("./ui/tooltipGenericState.svelte").TooltipGenericState} TooltipGenericState */
 
     let { expandable = true, toolbarExpanded = false, toolbarHidden, toolbarVisible } = $props();
 
+    // svelte-ignore state_referenced_locally
     let toolbarExpandedState = $state(toolbarExpanded);
 
     const toolbarText = {
@@ -22,11 +20,7 @@
         }
     }
 
-    const tooltipState = makeTooltipGenericState();
-
-    $effect(() => {
-        tooltipState.tooltipText = toolbarText[toolbarExpandedState][appLang];
-    })
+    const tooltipText = $derived(toolbarText[toolbarExpandedState][appLang]);
 
     const toggleToolbarExpanded = (e) => {
         e.preventDefault();
@@ -57,7 +51,7 @@
                         <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
                               stroke-width="1.5" d="M12 3v18m0 0l8.5-8.5M12 21l-8.5-8.5"></path>
                     </svg>
-                    <TooltipGeneric tooltipState={tooltipState}/>
+                    <TooltipGeneric tooltipState={tooltipText}/>
                 </button>
             </div>
         {/if}

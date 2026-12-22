@@ -76,14 +76,14 @@
 </script>
 
 <div class="region is-center {selectable && $isSelected(item) ? 'checked' : ''}" style="{height === 'full' ? 'height: 100%' : ''}">
-    <figure class="image card region-image" class:is-96x96={isSquare} tabindex="-1"
+    <div class="image card region-image" class:is-96x96={isSquare} tabindex="-1" role="button"
             style="{height === 'full' ? 'height: 100%' : `height: ${height}px; min-width: ${height}px`}; {borderColor ? `border: ${borderWidth}px solid ${borderColor};` : ''}"
             onclick={() => selectable ? toggleSelection(currentRegion) : openModal()} onkeyup={null}>
         <img class="region-img" src={imgSrc} alt="Extracted region" loading="lazy"/>
         <div class="overlay is-center">
             <span class="overlay-desc">{@html isInModal ? currentRegion.label($witnessTitles[currentRegion.witnessId]) : currentRegion.title}</span>
         </div>
-    </figure>
+    </div>
 
     <div class="region-btn ml-1">
         {#if copyable}
@@ -105,9 +105,7 @@
         {/if}
         {#if downloadable}
             <button class="button tag mb-1 p-0 p-2 has-text-link"
-                onclick={download}
-                title={i18n("downloadImg", t)}
-            >
+                onclick={download} title={i18n("downloadImg", t)}>
                 <i class="fa-solid fa-download"></i>
             </button>
         {/if}
@@ -116,10 +114,10 @@
 </div>
 
 <style>
-    .region.checked figure {
+    .region.checked .region-image {
         outline: 4px solid var(--bulma-link);
     }
-    figure {
+    .region-image {
         transition: outline 0.1s ease-out;
         margin-bottom: calc(var(--bulma-block-spacing)/2);
     }

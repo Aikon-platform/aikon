@@ -3,7 +3,7 @@
 
     let { store, nbOfItems, pageLength = pageSize } = $props();
 
-    const { currentPage } = store;
+    const { currentPage } = $derived(store);
 
     let maxPage = $derived(pageLength > 0 ? Math.ceil(nbOfItems / pageLength) : 1);
     let multiplePages = $derived(maxPage > 1 || nbOfItems > pageLength)

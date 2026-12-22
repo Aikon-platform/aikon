@@ -3,14 +3,15 @@
     import {deleteRecord, refToIIIF, showMessage} from "../utils.svelte.js";
     import { appLang, userId, isSuperuser } from "../constants";
 
-
     let {
         recordsStore,
         item,
         buttons,
         body
     } = $props();
+    // svelte-ignore state_referenced_locally
     const hasViewUrl = item.hasOwnProperty("view_url") && item.view_url !== "";
+    // svelte-ignore state_referenced_locally
     const hasEditUrl = item.hasOwnProperty("edit_url") && item.edit_url !== "";
 
     async function deleteItem() {

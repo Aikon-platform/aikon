@@ -16,7 +16,7 @@
     /** @type {Props} */
     let { selectionStore, selectionLength = false, children } = $props();
 
-    const { selectionTitle, updateTitle, updatePublic, save } = selectionStore;
+    const { selectionTitle, updateTitle, updatePublic, save } = $derived(selectionStore);
 
     let ownerId = $derived($selected?.owner_id);
     let isOwner = $derived(isSuperuser || ownerId === userId);
@@ -99,7 +99,7 @@
                         class="input selection-title"
                     />
                 {:else}
-                    <span onclick={startEditing} onkeyup={null}>
+                    <span onclick={startEditing} onkeyup={null} tabindex="0" role="button">
                         {$selectionTitle}
                         <span class="pl-3 smaller has-text-link">
                             <i class="fas fa-edit"></i>
@@ -126,7 +126,7 @@
                     <div class="tags has-addons">
                         <span class="tag">{user.username}</span>
                         {#if isOwner}
-                            <button class="tag is-delete is-link ml-0" onclick={() => removeUser(user.id)}></button>
+                            <button class="tag is-delete is-link ml-0" title="Remove user" onclick={() => removeUser(user.id)}></button>
                         {/if}
                     </div>
                 {/each}
@@ -153,7 +153,7 @@
                         <div class="dropdown-menu" id="dropdown-menu" role="menu">
                             <div class="dropdown-content">
                                 {#each userResults as user}
-                                    <div class="dropdown-item"
+                                    <div class="dropdown-item" role="button" tabindex="0"
                                         onclick={() => addUser(user)} onkeydown={null}>
                                         {user.username}
                                     </div>

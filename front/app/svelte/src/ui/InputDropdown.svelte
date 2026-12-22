@@ -39,9 +39,6 @@
     import { createNewAndOld, equalArrayShallow } from "../utils.svelte.js";
 
     import TooltipGeneric from "./TooltipGeneric.svelte";
-    import { makeTooltipGenericState } from './tooltipGenericState.svelte';
-    /** @typedef {import("./tooltipGenericState.svelte").TooltipGenericState} TooltipGenericState */
-
     /////////////////////////////////////////////////////
 
     /** @typedef {import("../utils.svelte.js").NewAndOldType} NewAndOldType */
@@ -98,8 +95,6 @@
     const selectAllValue = `select-all-${window.crypto.randomUUID()}`;  // the value of "(un)select all" option is an UUID to ensure that the value is not a duplicate of an other item in `choices`
     const unSelectAllValue = `unselect-all-${window.crypto.randomUUID()}`;
     const dispatchLockDuration = 250;
-
-    const tooltipState = makeTooltipGenericState();
 
     /** @type {Choices} defined in `initChoices()` */
     let choicesObj;
@@ -339,9 +334,9 @@
         plural: appLang === "en" ? "selected values" : "valeurs sélectionnées",
         singular: appLang === "en" ? "selected value" : "valeur sélectionnée",
     }
-    $effect(() => {
-        tooltipState.tooltipText = `${selectedValues.length} ${selected[selectedValues.length > 1 ? 'plural' : 'singular']}`;
-    })
+    const tooltipText = $derived(
+        `${selectedValues.length} ${selected[selectedValues.length > 1 ? 'plural' : 'singular']}`
+    );
 
     /** dispatching of selected elements to the parent component happens when `selectedValues` is updated and `dispatchLock` is set to false. this avoids intermediate calls to `onupdatevalues` when selecting all elements. */
     $effect(() => {
@@ -363,7 +358,7 @@
                     <span id={counterHtmlId} class="input-dropdown-count tag m-1">
                         { selectedValues.length }
                     </span>
-                    <TooltipGeneric targetHtmlId={counterHtmlId} {tooltipState}/>
+                    <TooltipGeneric targetHtmlId={counterHtmlId} {tooltipText}/>
                 </span>
             {/if}
             <select id={htmlId} name={htmlId} aria-label={title} class="m-1" multiple></select>
@@ -445,6 +440,7 @@
         background-color: transparent;
         color: var(--bulma-body-background);
         font-size: 0.9em;
+        width: 100% !important;
     }
     /** selected item (single) */
     :global(.choices__list--single .choices__item) {

@@ -38,7 +38,7 @@
         noViz: { en: "Select a visualization above", fr: "Sélectionnez une visualisation ci-dessus" },
         byPage: { en: "By page", fr: "Par page" },
         byImage: { en: "By image", fr: "Par image" },
-        selectedDocs: { en: "Selected documents", fr: "Documents sélectionnés" },
+        selectedDocs: { en: "Stemma documents", fr: "Documents du stemma" },
         fullDocSet: { en: "Full document set", fr: "Jeu de documents complet" },
         viewMode: {en: "Matrix display mode", fr: "Mode d'affichage de la matrice"},
         matches: {en: "Matches", fr: "Correspondances"},

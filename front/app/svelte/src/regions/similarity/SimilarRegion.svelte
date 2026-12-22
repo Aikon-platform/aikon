@@ -78,9 +78,9 @@
         },
     };
 
-    const sImgItem = RegionItem.fromImg(sImg);
-    const qImgItem = RegionItem.fromImg(qImg);
-    const sameWitness = isSameWitness(qImg, sImg)
+    const sImgItem = $derived(RegionItem.fromImg(sImg));
+    // const qImgItem = RegionItem.fromImg(qImg);
+    const sameWitness = $derived(isSameWitness(qImg, sImg));
 
     let modalOpen = $state(false);
     let modalIndex = $state(0);

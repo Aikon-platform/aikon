@@ -58,7 +58,7 @@
 
 {#if open}
     <div class="modal is-active" use:appendToDom>
-        <div class="modal-background" onclick={close} onkeyup={bubble('keyup')}></div>
+        <div class="modal-background" onclick={close} onkeyup={bubble('keyup')} role="button" tabindex="0"></div>
         <div class="modal-content">
             {#if canNavigate}
                 <NavigationArrow direction="left" delta={-1} navigationFct={navigate} css="position: initial;"/>

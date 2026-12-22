@@ -10,7 +10,7 @@
     import Regions from "./Regions.svelte";
 
     let { witnessStore } = $props();
-    const { selectedManifest, imgPrefix, nbOfPages, leadingZeros } = witnessStore;
+    const { selectedManifest, imgPrefix, nbOfPages, leadingZeros } = $derived(witnessStore);
 
     const zeros = (n, l) => n.toString().padStart(l, "0");
     const toImgName = (canvasNb) => `${$imgPrefix}_${zeros(canvasNb, $leadingZeros)}`;

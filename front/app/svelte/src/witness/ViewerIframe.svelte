@@ -3,7 +3,7 @@
     import {appLang} from "../constants.js";
 
     let { witnessStore } = $props();
-    const { manifests, selectedManifest } = witnessStore;
+    const { manifests, selectedManifest } = $derived(witnessStore);
 
     let iframeSrc = $derived(manifestToMirador($selectedManifest));
 

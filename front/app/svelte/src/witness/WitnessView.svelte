@@ -40,10 +40,10 @@
         viewTitle = ""
     } = $props();
 
-    const witnessStore = createWitnessStore(witness.digits);
+    const witnessStore = $derived(createWitnessStore(witness.digits));
 
-    setContext("witness", witness);
-    setContext("isValidated", isValidated);
+    setContext("witness", () => witness);
+    setContext("isValidated", () => isValidated);
 
     let selectedRegions = $derived($selected);
     let selectionLength = $derived($nbSelected);
@@ -72,13 +72,13 @@
 
 <Layout {tabList}>
     {#snippet sidebar()}
-        <div >
+        <div>
             <WitnessPanel {witness} {editUrl} {viewTitle}/>
         </div>
     {/snippet}
 
     {#snippet content()}
-        <div >
+        <div>
             {#if !witnessStore.hasDigit()}
                 <article class="message is-warning">
                     <div class="message-body">
@@ -145,8 +145,9 @@
                                     <span class="overlay-desc">{meta.title}</span>
                                 </div>
                             </figure>
-                            <button class="delete region-btn"
-                                onclick={() => remove(id, regionsType)}></button>
+                            <button class="delete region-btn" onclick={() => remove(id, regionsType)}
+                                    title="{appLang === 'en' ? 'Remove from selection' : 'Retirer de la sélection'}">
+                            </button>
                         </div>
                     {/each}
                 {/each}

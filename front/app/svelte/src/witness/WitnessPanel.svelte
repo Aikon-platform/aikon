@@ -69,8 +69,8 @@
 
                 {#each witness.metadata_full.contents as content, id}
                     <div class="mb-3">
-                        <div class="is-flex is-justify-content-space-between witness-key"
-                            onclick={() => showContent(id)} onkeypress={null}>
+                        <div class="is-flex is-justify-content-space-between witness-key" role="button" tabindex="0"
+                            onclick={() => showContent(id)} onkeyup={null}>
                             {content.title}
                             {#if Object.entries(content.content).length}
                                 <i class="fa-solid fa-chevron-down"></i>

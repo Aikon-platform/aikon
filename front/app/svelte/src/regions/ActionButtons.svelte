@@ -14,11 +14,11 @@ https://svelte.dev/e/legacy_export_invalid -->
 
     let { witnessStore } = $props();
 
-    const { selectedManifest } = witnessStore;
+    const { selectedManifest } = $derived(witnessStore);
     const manifestShortId = $selectedManifest.split("/").at(-2);
     const isValidated = getContext("isValidated");
 
-    let isEditMode = !isValidated;
+    let isEditMode = $state(!isValidated);
 
     let selectionLength = $derived($nbSelected);
     const selectedStore = regionsSelection.selected;

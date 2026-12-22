@@ -9,7 +9,7 @@
     /** @type {Props} */
     let { selectionLength = 0 } = $props();
 
-    let previousLength = $state(selectionLength);
+    let previousLength = $derived(selectionLength);
     $effect.pre(() => {
         if (selectionLength !== previousLength) {
             const isIncreasing = selectionLength > previousLength;

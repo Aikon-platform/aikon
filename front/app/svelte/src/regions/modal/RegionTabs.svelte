@@ -17,8 +17,6 @@
         { id: "matches", label: i18n("matchesView") },
     ];
 
-
-
     /**
      * @typedef {Object} Props
      * @property {import("../types.js").RegionItemType} item
@@ -38,8 +36,6 @@
         showNav = true,
         tabs = allTabs.map(({ id }) => id)
     } = $props();
-
-    console.log("RegionTabs.item", item);
 
     let compared = $state(null);
     setContext("compareWith", (sImg) => {

@@ -10,6 +10,7 @@
     /** @type {Props} */
     let { type, target = null, onmodalclose, onmodalsave } = $props();
 
+    // svelte-ignore state_referenced_locally
     let value = $state(type === "node" ? (target?.title ?? "") : (target?.label ?? ""));
 
     const close = () => onmodalclose();
@@ -26,7 +27,7 @@
 
 {#if target}
     <div class="modal is-active">
-        <div class="modal-background" onclick={close} onkeydown={null}></div>
+        <div class="modal-background" onclick={close} onkeydown={null} role="button" tabindex="0"></div>
         <div class="modal-content" style="max-width: 300px;">
             <div class="box">
                 <h4 class="title is-6 mb-4">{i18n(type, t)}</h4>

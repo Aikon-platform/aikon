@@ -1,6 +1,4 @@
 <script>
-
-
     /**
      * @typedef {Object} Props
      * @property {any} bars - [{key, total, part, title, label}]: `part` is filled in blue, `label` is html

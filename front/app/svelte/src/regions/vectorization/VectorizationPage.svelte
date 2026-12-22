@@ -20,12 +20,12 @@
             {appLang === "en" ? "Retrieving vectorization page..." : "Récupération la page de vectorisation..."}
         </div>
     {:then _}
-        {#each $pageVectImgs as vectImg, i (vectImg.id)}
-            <VectorizedRegions svgPath={vectImg}>
-                {#snippet actions()}
-                    <ModalOpener onmodalopen={() => openModal(i)}/>
-                {/snippet}
-            </VectorizedRegions>
+        {#each $pageVectImgs as vectImg, i (vectImg)}
+            {#snippet children({ item: currentItem })}
+                {#key currentItem}
+                    <VectorizedRegions svgPath={currentItem} fullWidth={true}/>
+                {/key}
+            {/snippet}
         {:else}
             <div class="faded is-center">
                 {appLang === "en" ? "No vectorization" : "Pas de vectorisation"}

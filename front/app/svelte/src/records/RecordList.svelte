@@ -23,22 +23,22 @@
     /** @type {Props} */
     let { modelName = "", modelTitle = "", searchFields = [] } = $props();
 
-    setContext("modelName", modelName);
-
-    setContext("modelTitle", modelTitle);
+    setContext("modelName", () => modelName);
+    setContext("modelTitle", () => modelTitle);
 
     import { createRecordsStore } from "./recordStore.js";
     import Set from "./Set.svelte";
     import Treatment from "./Treatment.svelte";
     import {i18n} from "../utils.svelte.js";
+    // svelte-ignore state_referenced_locally
     const recordsStore = createRecordsStore(modelName);
-    const { pageRecords, resultPage, resultNumber } = recordsStore;
+    const { pageRecords, resultPage, resultNumber } = $derived(recordsStore);
 
     let selectedRecords = $derived($selected);
     let selectionLength = $derived($nbSelected);
 
     // TODO make result count appear + filter name
-
+    // svelte-ignore state_referenced_locally
     const addUrl = modelName.includes("treatment") ? `/${appName}/${modelName}/add/` : `/${appName}-admin/${webappName}/${modelName}/add/`
     const importUrl = `/${appName}/treatment/add/?task_type=import`
 </script>

@@ -20,10 +20,8 @@
 
     let canvasOffset = $state(0);
     let maxPage = $state(null);
+    // svelte-ignore state_referenced_locally
     let previousItemId = $state(item.id);
-
-
-
 
     const maybeResetMaxPage = () => {
         if (maxPage === null) maxPage = currentCanvas - 1;

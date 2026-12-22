@@ -1,7 +1,4 @@
 <script>
-    import { createBubbler } from 'svelte/legacy';
-
-    const bubble = createBubbler();
     import { fade } from "svelte/transition";
     import { onMount, onDestroy } from "svelte";
     import { appLang, mediaPrefix } from "../../constants.js";
@@ -9,7 +6,7 @@
 
     /**
      * @typedef {Object} Props
-     * @property {any} svgPath
+     * @property {string} svgPath - must not change during the component's lifetime
      * @property {number} [width]
      * @property {boolean} [fullWidth]
      * @property {boolean} [selected]
@@ -25,10 +22,11 @@
         actions
     } = $props();
 
+    // svelte-ignore state_referenced_locally
     const [wit, digit, canvas, xywh] = svgPath.split("/").pop().replace(".svg", "").split("_");
+    // svelte-ignore state_referenced_locally
     const img = refToIIIF(`${wit}_${digit}_${canvas}`, xywh, `${width},`);
 
-    let isHovered = $state(false);
     let svgContent = $state("");
     let svgViewBox = $state("");
     let downloadUrl = $state("");
@@ -65,10 +63,10 @@
 </script>
 
 <div class="region is-center" class:checked={selected} transition:fade|global={{ duration: 300 }}>
-    <figure class="image card region-image" style="width: {fullWidth ? '50%' : `${width}px`}; aspect-ratio:{svgViewBox ? svgViewBox.split(' ')[2] / svgViewBox.split(' ')[3] : 1};"
-            onclick={bubble('click')} onkeyup={bubble('keyup')} onmouseenter={() => isHovered = true} onmouseleave={() => isHovered = false}>
+    <figure class="image card region-image"
+            style="width: {fullWidth ? '50%' : `${width}px`}; aspect-ratio:{svgViewBox ? svgViewBox.split(' ')[2] / svgViewBox.split(' ')[3] : 1};">
         <div class="svg-container">
-            {#if !isHovered && svgContent}
+            {#if svgContent}
                 {@html svgContent}
             {/if}
         </div>
@@ -112,5 +110,9 @@
         padding-left: .8em;
         padding-right: .2em;
         color: var(--bulma-link);
+    }
+
+    .region-image:hover .svg-container {
+        display: none;
     }
 </style>

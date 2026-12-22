@@ -5,7 +5,7 @@
 
     let { recordsStore, searchFields = [] } = $props();
 
-    const { recordSearch, searchParams } = recordsStore;
+    const { recordSearch, searchParams } = $derived(recordsStore);
     let formData = $state({});
 
     function handleSearch(event) {

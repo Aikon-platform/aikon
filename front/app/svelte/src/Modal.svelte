@@ -10,7 +10,7 @@
     let { content } = $props();
 </script>
 
-<button id="hidden-msg-btn" use:openModal data-target="msg-modal" hidden></button>
+<button id="hidden-msg-btn" use:openModal data-target="msg-modal" hidden title="Open modal"></button>
 
 <div id="msg-modal" class="modal fade" use:closeModal tabindex="-1" aria-labelledby="selection-modal-label" aria-hidden="true">
     <div id="modal-bkg" class="modal-background"></div>
@@ -19,7 +19,7 @@
             <div class="title is-4 mb-0 media-content">
                 <span id="modal-title" class="mb-0"></span>
             </div>
-            <button class="delete media-left" aria-label="close"></button>
+            <button class="delete media-left" aria-label="close" title="Close"></button>
         </div>
         <section id="modal-body" class="modal-card-body">
             <div id="modal-msg"></div>

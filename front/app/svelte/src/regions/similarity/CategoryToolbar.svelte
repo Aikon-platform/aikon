@@ -22,8 +22,8 @@
         horizontal = true
     } = $props();
 
-    let paddingStart = horizontal ? "pl-3 pr-2" : "pt-3 pb-2";
-    let paddingEnd = horizontal ? "pl-2 pr-3" : "pt-2 pb-3";
+    let paddingStart = $derived(horizontal ? "pl-3 pr-2" : "pt-3 pb-2");
+    let paddingEnd = $derived(horizontal ? "pl-2 pr-3" : "pt-2 pb-3");
 </script>
 
 <div class="tags is-dark" class:has-addons={horizontal} class:vertical-addons={!horizontal} class:is-center={horizontal}>

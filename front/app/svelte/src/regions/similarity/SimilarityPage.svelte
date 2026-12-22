@@ -26,7 +26,7 @@
              updates when toolbar query parameters are updated (notably "Hidden categories").
              https://svelte.dev/docs/svelte/each#Keyed-each-blocks
             -->
-            {#each $pageQImgs as qImg, i (i)}
+            {#each $pageQImgs as qImg (qImg)}
                 <SimilarityRow {qImg} {witnessStore}/>
             {:else}
                 <tr class="faded is-center">

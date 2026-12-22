@@ -32,7 +32,8 @@
         }
         document.documentElement.style.setProperty("--top-offset", `${element.offsetHeight}px`);
     }
-    updateTopOffset(topOffsetElement)
+    // svelte-ignore state_referenced_locally
+    updateTopOffset(topOffsetElement);
     onMount(() => {
         activeLayout.init(defaultTab);
         window.addEventListener("popstate", () => activeLayout.init());

@@ -24,6 +24,7 @@
 
     let { docSet } = $props();
 
+    // svelte-ignore state_referenced_locally
     const documentSetStore = createDocumentSetStore(docSet.id);
     const {error, fetchPairs, selectedDocuments, selectedCategories, threshold, topK, mutualTopK, scoreMode, docSort, hideEmpty} = documentSetStore;
 

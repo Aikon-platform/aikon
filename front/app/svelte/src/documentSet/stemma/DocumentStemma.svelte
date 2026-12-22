@@ -10,7 +10,7 @@
     const {
         selectedNodes, edges, nodePositions, nodeTitles,
         updateNodeTitle, updateEdgeLabel, clearGraph
-    } = stemmaStore;
+    } = $derived(stemmaStore);
 
     const interaction = createStemmaInteraction(stemmaStore);
     const { transform, dragOverride, drawingEdge } = interaction;
@@ -85,16 +85,16 @@
          editingEdge = null;
      }
 
-    function onEdgeKeydown(e) {
-        if (e.key === "Enter") saveEdge();
-        if (e.key === "Escape") editingEdge = null;
-    }
+    // function onEdgeKeydown(e) {
+    //     if (e.key === "Enter") saveEdge();
+    //     if (e.key === "Escape") editingEdge = null;
+    // }
 
     let selectedIds = $derived(new Set($selectedNodes.map(n => n.id)));
 </script>
 
 <div id="doc-stemma" class="stemma-container" bind:clientWidth={width} bind:clientHeight={height}>
-    <svg bind:this={svgEl} class="stemma-svg" viewBox="0 0 {width} {height}"
+    <svg bind:this={svgEl} class="stemma-svg" viewBox="0 0 {width} {height}" role="img"
          onpointermove={interaction.onPointerMove} onpointerup={interaction.onPointerUp}>
         <defs>
             <marker id="doc-arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -106,7 +106,7 @@
             {#each visibleEdges as edge}
                 {@const s = posOf(edge.source, $dragOverride)}
                 {@const tg = posOf(edge.target, $dragOverride)}
-                <g class="edge-group" oncontextmenu={e => stemmaMenu.openEdgeMenu(e, edge)}>
+                <g class="edge-group" oncontextmenu={e => stemmaMenu.openEdgeMenu(e, edge)} role="img">
                     <line class="edge-hit"
                           x1={s.x + NODE_W/2} y1={s.y + NODE_H}
                           x2={tg.x + NODE_W/2} y2={tg.y}
@@ -139,7 +139,7 @@
             {#each nodes as node (node.id)}
                 {@const p = posOf(node, $dragOverride)}
                 {@const sel = selectedIds.has(node.id)}
-                <g data-node-id={node.id}
+                <g data-node-id={node.id} role="img"
                    transform="translate({p.x},{p.y})"
                    style="cursor: grab"
                    onpointerdown={e => interaction.onPointerDown(e, node)}
