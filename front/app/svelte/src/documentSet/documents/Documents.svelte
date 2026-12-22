@@ -1,11 +1,8 @@
-<!-- @migration-task-ok Error while migrating Svelte code: can't migrate `$: digitsOf = [...$documentNodes].reduce((m, [id, d]) => (push(m, witOf(d), id), m), new Map());` to `$derived` because there's a variable named derived.
-     Rename the variable and try again or migrate by hand. -->
 <script>
     import {onDestroy} from "svelte";
     import {writable, derived} from "svelte/store";
     import InputDropdown from "../../ui/InputDropdown.svelte";
     import InputToggle from "../../ui/InputToggle.svelte";
-    // import LegendItem from "../sidebar/LegendItem.svelte";
     import RegionCard from "../../regions/RegionCard.svelte";
     import RegionModal from "../../regions/modal/RegionModal.svelte";
     import RegionTabs from "../../regions/modal/RegionTabs.svelte";
@@ -13,7 +10,7 @@
     import HistogramFilter from "./HistogramFilter.svelte";
     import DocumentPairs from "./DocumentPairs.svelte";
     import {pairCats} from "../documentSetStore.js";
-    import {i18n, sendTo, shorten, showMessage, syncStoreWithURL} from "../../utils.svelte.js";
+    import {i18n, sendTo, showMessage, syncStoreWithURL} from "../../utils.svelte.js";
     import {appName, isSuperuser} from "../../constants.js";
 
     let { documentSetStore } = $props();
@@ -31,7 +28,6 @@
     const MAX = 5;
     const CATS = [0, 1, 2, 3, 5];
     const t = {
-        selected: {en: "selected", fr: "sélectionnée(s)"},
         noImage: {en: "No image for these filters", fr: "Aucune image pour ces filtres"},
         deletePairs: {
             en: "Delete all pairs containing the selected images",
@@ -41,13 +37,10 @@
             en: "selected image(s): all pairs containing them will be permanently deleted, including annotated pairs. Continue?",
             fr: "image(s) sélectionnée(s) : toutes les paires les contenant seront définitivement supprimées, y compris les paires annotées. Continuer ?"
         },
-        showMatchesIn: {en: "Show images that have matches in", fr: "Afficher les images ayant des correspondances dans"},
         bar: {
             en: "{s} / {c} image(s) with {n} match(es). Click to show / hide",
             fr: "{s} / {c} image(s) avec {n} correspondance(s). Cliquer pour afficher / masquer"
         },
-        hideWit: {en: "click to hide matches in", fr: "cliquer pour masquer les correspondances avec"},
-        showWit: {en: "click to show matches in", fr: "cliquer pour afficher les correspondances avec"},
         selectToDelete: {en: "Select images to delete their pairs", fr: "Sélectionner des images pour supprimer leurs paires"},
         images: {en: "Images", fr: "Images"},
         pairs: {en: "Pairs", fr: "Paires"},
@@ -75,16 +68,26 @@
     // remove values in `selected`, by reassigning to keep the store reactive.
     const clearSelected = () => selected.set(new Set());
 
-    const toggle = (set, v) => (set.delete(v) || set.add(v), set);
+    const toggle = (set, v) => {
+        const values = new Set(set);
+        values.delete(v) || values.add(v);
+        return values;
+    };
     const link = (m, a, b, digit) => (m.get(a) ?? m.set(a, new Map()).get(a)).set(b, digit);
     const bucket = n => Math.min(n, MAX);
     const label = n => n === MAX ? `${MAX}+` : n;
     const dot = color => `<i class="fa-solid fa-circle" style="color: ${color}"></i>`;
 
-    let witId = $state(), buckets = $state(new Set()), hidden = $state(new Set()), cats = $state(new Set()), scoreFilter = $state(false), modalOpen = $state(false), modalIndex = $state(0);
+    let scoreFilter = $state(false);
+
+    let buckets = $state(new Set());
+    let cats = $state(new Set());
+
+    let modalOpen = $state(false);
+    let modalIndex = $state(0);
+
     const reset = () => {
         buckets = new Set();
-        hidden = new Set();
         cats = new Set();
     };
     const toggleCat = c => cats = toggle(cats, c);
@@ -101,9 +104,9 @@
             const {title, color} = $documentNodes.get(digit);
             return {id, witness_id: id, title, color};
         }));
-    $effect(() => {
-        witId = witnesses.some(w => w.id === witId) ? witId : witnesses[0]?.id;
-    });
+    let chosenWitId = $state();
+    let witId = $derived(witnesses.some(w => w.id === chosenWitId) ? chosenWitId : witnesses[0]?.id);
+
     $effect(() => {
         witId, reset(), clearSelected();
     });
@@ -114,16 +117,17 @@
 
     let matches = $derived(pairs.reduce((m, p) => (link(m, p.id_1, p.id_2, p.digit_2), link(m, p.id_2, p.id_1, p.digit_1), m), new Map()));
     let catImgs = $derived(new Set(pairs.filter(p => pairCats(p).some(c => cats.has(c))).flatMap(p => [p.id_1, p.id_2])));
-    let base = $derived([...digits]
-        .flatMap(d => $documentNodes.get(d)?.images ?? [])
-        .map(img => ({img, wits: [...(matches.get(img.id) ?? [])].map(([, d]) => witOfDigit.get(d))})));
-    let rows = $derived(base
-        .map(r => ({...r, n: r.wits.filter(w => !hidden.has(w)).length, inCat: !cats.size || catImgs.has(r.img.id)}))
-        .filter(r => !hidden.size || r.n));
+
+    let base = $derived([...digits].flatMap(d => $documentNodes.get(d)?.images ?? []));
+    let rows = $derived(base.map(img => ({
+        img,
+        n: matches.get(img.id)?.size ?? 0,
+        inCat: !cats.size || catImgs.has(img.id)
+    })));
+
     let bars = $derived(rows.reduce((b, r) => (b[bucket(r.n)].total++, b[bucket(r.n)].part += r.inCat, b),
         Array.from({length: MAX + 1}, (_, i) => ({key: i, total: 0, part: 0, label: label(i)})))
         .map(b => ({...b, title: barTitle(b.total, b.part, b.key)})));
-    let matchedWits = $derived(witnesses.filter(w => base.some(r => r.wits.includes(w.id))));
     let shown = $derived(rows.filter(r => r.inCat && (!buckets.size || buckets.has(bucket(r.n)))));
 
     let pairCounts = $derived(pairs
@@ -138,7 +142,6 @@
         removeImages(ids);
         clearSelected();
     }
-
 </script>
 
 <div class="level mb-4">
@@ -169,7 +172,7 @@
                     multiple={false}
                     start={[witId]}
                     choicesItems={witnesses.map(w => ({value: w.id, label: w.title, prefix: dot(w.color), prefixType: "text"}))}
-                    onupdatevalues={(selectedValues) => witId = selectedValues[0] ?? witId}/>
+                    onupdatevalues={(selectedValues) => chosenWitId = selectedValues[0] ?? witId}/>
             {/key}
         </div>
         <div class="is-flex is-align-items-center" style="gap: 2rem;">
@@ -209,11 +212,9 @@
     {/each}
 </div>
 
-<RegionModal
-    items={shown.map(r => r.img)}
+<RegionModal items={shown.map(r => r.img)}
     bind:currentIndex={modalIndex}
-    bind:open={modalOpen}
->
+    bind:open={modalOpen}>
     {#snippet children({ item: currentItem })}
         <RegionTabs item={currentItem}/>
     {/snippet}
