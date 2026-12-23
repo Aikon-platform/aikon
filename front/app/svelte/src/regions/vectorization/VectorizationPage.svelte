@@ -7,8 +7,8 @@
     import RegionModal from "../modal/RegionModal.svelte";
     import ModalOpener from "../modal/ModalOpener.svelte";
 
-    let modalOpen = false;
-    let modalIndex = 0;
+    let modalOpen = $state(false);
+    let modalIndex = $state(0);
     const openModal = (i) => { modalIndex = i; modalOpen = true; };
 </script>
 
@@ -20,20 +20,28 @@
             {appLang === "en" ? "Retrieving vectorization page..." : "Récupération la page de vectorisation..."}
         </div>
     {:then _}
-        {#each $pageVectImgs as vectImg, i (vectImg.id)}
-            <VectorizedRegions svgPath={vectImg}>
-                <ModalOpener slot="actions" on:open={() => openModal(i)}/>
-            </VectorizedRegions>
+        {#each $pageVectImgs as vectImg, i (vectImg)}
+            {#snippet children({ item: currentItem })}
+                {#key currentItem}
+                    <VectorizedRegions svgPath={currentItem} fullWidth={true}/>
+                {/key}
+            {/snippet}
         {:else}
             <div class="faded is-center">
                 {appLang === "en" ? "No vectorization" : "Pas de vectorisation"}
             </div>
             <!--TODO add button for launching vectorization-->
         {/each}
-        <RegionModal items={$pageVectImgs} bind:currentIndex={modalIndex} bind:open={modalOpen}>
-            <svelte:fragment let:item={currentItem}>
-                <VectorizedRegions svgPath={currentItem} fullWidth={true}/>
-            </svelte:fragment>
+        <RegionModal
+            items={$pageVectImgs}
+            bind:currentIndex={modalIndex}
+            bind:open={modalOpen}
+        >
+            {#snippet children({ item: currentItem })}
+
+                    <VectorizedRegions svgPath={currentItem} fullWidth={true}/>
+
+                    {/snippet}
         </RegionModal>
     {:catch error}
         <div class="faded is-center">

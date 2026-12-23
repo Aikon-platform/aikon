@@ -98,7 +98,8 @@ export function createSvg(div, nodes, links = null, onSelectionChange = null, on
                 if (onModeChange) onModeChange(mode);
                 return mode;
             }
-        }
+        },
+        isSelectionMode: () => selectionManager && selectionManager.isSelectionMode()
     };
 }
 

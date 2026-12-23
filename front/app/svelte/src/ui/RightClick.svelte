@@ -1,8 +1,19 @@
 <script>
-    export let items = [];     // [{ label, icon?, disabled?, danger?, action }]
-    export let x = 0;
-    export let y = 0;
-    export let open = false;
+    /**
+     * @typedef {Object} Props
+     * @property {any} [items] - [{ label, icon?, disabled?, danger?, action }]
+     * @property {number} [x]
+     * @property {number} [y]
+     * @property {boolean} [open]
+     */
+
+    /** @type {Props} */
+    let {
+        items = [],
+        x = 0,
+        y = 0,
+        open = $bindable(false)
+    } = $props();
 
     function close() { open = false; }
     function pick(item) {
@@ -12,7 +23,7 @@
     }
 </script>
 
-<svelte:window on:click={close} on:contextmenu|capture={e => { if (open && !e.target.closest('.ctx-menu')) close(); }} on:keydown={e => e.key === 'Escape' && close()}/>
+<svelte:window onclick={close} oncontextmenucapture={e => { if (open && !e.target.closest('.ctx-menu')) close(); }} onkeydown={e => e.key === 'Escape' && close()}/>
 
 {#if open && items.length}
     <ul class="ctx-menu box p-1" style="left:{x}px;top:{y}px">
@@ -24,10 +35,10 @@
                     <button class="button is-small is-ghost has-text-left has-text-main has-text-weight-normal"
                             class:has-text-danger={item.danger}
                             disabled={item.disabled}
-                            on:click={() => pick(item)}>
+                            onclick={() => pick(item)}>
                         {#if item.icon}
                             <span class="icon is-small">
-                                <i class="fas fa-{item.icon}"/>
+                                <i class="fas fa-{item.icon}"></i>
                             </span>
                         {/if}
                         <span>{item.label}</span>

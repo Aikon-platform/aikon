@@ -41,6 +41,11 @@ The script will ask you about the install mode, generate every configuration fil
 python run.py         # start, Ctrl+C to stop processes, Ctrl+C again to stop Docker
 python run.py down    # stop everything
 python run.py logs    # follow the docker services logs
+
+# in dev, you also need to run the Vite dev server
+cd front/app/svelte
+npm i
+npm run dev
 ```
 
 - `local`: app at `http://localhost:<NGINX_PORT>` (default 8080)

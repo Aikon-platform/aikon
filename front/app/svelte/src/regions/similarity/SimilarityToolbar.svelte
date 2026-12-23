@@ -11,7 +11,7 @@ import { derived } from "svelte/store";
 import { similarityStore } from "./similarityStore.js";
 import * as cat from "./similarityCategory";
 import { appLang } from "../../constants.js";
-import { colorDot, shorten } from "../../utils.js";
+import {colorDot, i18n, shorten} from "../../utils.svelte.js";
 
 import InputSlider from "../../ui/InputSlider.svelte";
 import InputToggle from "../../ui/InputToggle.svelte";
@@ -25,7 +25,7 @@ import Toolbar from "../../Toolbar.svelte";
 const  {
     selectedRegions,
     comparedRegions,
-    excludedCategories,
+    displayedCategories,
     similarityScoreCutoff,
     propagateRecursionDepth,
     propagateFilterByRegions,
@@ -71,6 +71,7 @@ const tooltipText =
         : "Les correspondances propagées correspondent à des correspondances exactes à des images ayant une correspondance exacte avec l'image actuelle. Il peut y avoir jusqu'à 6 images reliant l'image actuelle à une correspondance propagée.";
 
 const categoriesChoices = [
+    { value: 0, label: cat.noCatLabel, prefix: cat.noCatSvg, prefixType: "svg" },
     { value: 1, label: cat.exactLabel, prefix: cat.exactSvg, prefixType: "svg" },
     { value: 2, label: cat.partialLabel, prefix: cat.partialSvg, prefixType: "svg" },
     { value: 3, label: cat.semanticLabel, prefix: cat.semanticSvg, prefixType: "svg" },
@@ -92,7 +93,7 @@ const comparedRegionsChoices = derived(comparedRegions, $comparedRegions =>
 const similarityScoreRangePromise = fetchSimilarityScoreRange();
 
 /** @type {number?} ensures that $similarityScoreCutoff matches a value in similarityScoreRangePromise. updated by fetchSimilarityScoreRange */
-let defaultSimilarityScoreCutoff = $similarityScoreCutoff || undefined
+let defaultSimilarityScoreCutoff = $state($similarityScoreCutoff || undefined)
 
 /** @returns {Promise<Array<number?>>} */
 async function fetchSimilarityScoreRange() {
@@ -118,12 +119,11 @@ async function fetchSimilarityScoreRange() {
         })
 }
 
-const setSimilarityScoreCutoff = (e) => similarityScoreCutoff.set(e.detail);
-const setExcludedCategories = (e) => excludedCategories.set(e.detail);
-const setPropagateRecursionDepth = (e) => propagateRecursionDepth.set(e.detail);
-const setPropagateFilterByRegions = (e) => propagateFilterByRegions.set(e.detail);
-const setComparedRegions = (e) => {
-    const selectedRegionsIds = e.detail;
+const setSimilarityScoreCutoff = (v) => similarityScoreCutoff.set(v);
+const setDisplayedCategories = (categories) => displayedCategories.set(categories);
+const setPropagateRecursionDepth = (v) => propagateRecursionDepth.set(v);
+const setPropagateFilterByRegions = (checked) => propagateFilterByRegions.set(checked);
+const setComparedRegions = (selectedRegionsIds) => {
     const newSelectedRegions = { [currentPageId] : {} }
     Object.keys($comparedRegions).forEach(key => {
         if ( selectedRegionsIds.includes(key) ) {
@@ -132,41 +132,54 @@ const setComparedRegions = (e) => {
     })
     selectedRegions.set(newSelectedRegions);
 }
+
+const t = {
+    byRegions: {
+        en: "When enabled, only selected documents will be used for propagation.",
+        fr: "Quand activé, seules les documents sélectionnées sont utilisés pour la propagation."
+    },
+}
 </script>
 
 <svelte:window/>
 
 <Toolbar>
-    <div slot="toolbar-visible" class="ctrl-block-inputs">
-        <div class="ctrl-input">
-            {#if Object.keys($comparedRegionsChoices).length}
-                <InputDropdown choicesItems={$comparedRegionsChoices}
-                    multiple={true}
-                    placeholder="..."
-                    start={Object.keys($selectedRegions[currentPageId] || {})}
-                    lightDisplay={true}
-                    title={appLang==="fr" ? "Régions sélectionnées" : "Selected regions"}
-                    selectAll={true}
-                    on:updateValues={setComparedRegions}
-                />
-            {/if}
-        </div>
-        <div class="ctrl-input">
-            {#await similarityScoreRangePromise then similarityScoreRange}
-                {#if similarityScoreRange.length}
-                    <InputSlider title={ appLang==="fr" ? "Score minimal" : "Minimal score" }
-                        minVal={similarityScoreRange[0]}
-                        maxVal={similarityScoreRange[1]}
-                        start={defaultSimilarityScoreCutoff || similarityScoreRange[0]}
-                        roundTo={3}
-                        on:updateSlider={setSimilarityScoreCutoff}
+    <!-- @migration-task-ok: migrate this slot by hand, `toolbar-visible` is an invalid identifier -->
+    <!-- <div slot="toolbar-visible" class="ctrl-block-inputs"> -->
+    {#snippet toolbarVisible()}
+        <div class="ctrl-block-inputs">
+            <div class="ctrl-input">
+                {#if Object.keys($comparedRegionsChoices).length}
+                    <InputDropdown choicesItems={$comparedRegionsChoices}
+                        multiple={true}
+                        placeholder="..."
+                        start={Object.keys($selectedRegions[currentPageId] || {})}
+                        lightDisplay={true}
+                        title={appLang==="fr" ? "Régions sélectionnées" : "Selected regions"}
+                        selectAll={true}
+                        onupdatevalues={setComparedRegions}
                     />
                 {/if}
-            {/await}
+            </div>
+            <div class="ctrl-input">
+                {#await similarityScoreRangePromise then similarityScoreRange}
+                    {#if similarityScoreRange.length}
+                        <InputSlider title={ appLang==="fr" ? "Score minimal" : "Minimal score" }
+                            minVal={similarityScoreRange[0]}
+                            maxVal={similarityScoreRange[1]}
+                            start={defaultSimilarityScoreCutoff || similarityScoreRange[0]}
+                            roundTo={3}
+                            onupdateslider={setSimilarityScoreCutoff}
+                        />
+                    {/if}
+                {/await}
+            </div>
         </div>
-    </div>
+    {/snippet}
 
-    <svelte:fragment slot="toolbar-hidden">
+    <!-- @migration-task-ok: migrate this slot by hand, `toolbar-hidden` is an invalid identifier -->
+    <!-- <svelte:fragment slot="toolbar-hidden"> -->
+    {#snippet toolbarHidden()}
         <div class="ctrl-block-wrapper">
             <div class="ctrl-block">
                 <div class="ctrl-block-title">
@@ -177,18 +190,18 @@ const setComparedRegions = (e) => {
                         <InputDropdown choicesItems={categoriesChoices}
                             multiple={true}
                             placeholder="..."
-                            start={$excludedCategories}
+                            start={$displayedCategories}
                             lightDisplay={true}
-                            title={appLang==="fr" ? "Catégories masquées" : "Hidden categories"}
+                            title={appLang==="fr" ? "Catégories affichées" : "Displayed categories"}
+                            onupdatevalues={setDisplayedCategories}
                             selectAll={true}
-                            on:updateValues={setExcludedCategories}
                         />
                     </div>
                 </div>
                 <div class="ctrl-input">
                     <InputToggle toggleLabel={appLang === "en" ? "From same document" : "Dans le même document"}
                                  start={$showSameWitness} buttonDisplay={true}
-                                 on:updateChecked={e => showSameWitness.set(e.detail)}/>
+                                 onupdatechecked={checked => showSameWitness.set(checked)}/>
                 </div>
             </div>
         </div>
@@ -208,20 +221,21 @@ const setComparedRegions = (e) => {
                             maxVal={allowedPropagateDepthRange[1]}
                             start={$propagateRecursionDepth}
                             step={1}
-                            on:updateSlider={setPropagateRecursionDepth}
+                            onupdateslider={setPropagateRecursionDepth}
                         />
                     </div>
                     <div class="ctrl-input">
                         <InputToggle toggleLabel={appLang === "en" ? "Filter by region" : "Filtrer par région"}
-                             on:updateChecked={setPropagateFilterByRegions}
+                             onupdatechecked={setPropagateFilterByRegions}
                              start={$propagateFilterByRegions}
                              buttonDisplay={true}
+                             toggleDesc={i18n("byRegions", t)}
                         />
                     </div>
                 </div>
             </div>
         </div>
-    </svelte:fragment>
+    {/snippet}
 </Toolbar>
 
 <style>
@@ -255,7 +269,7 @@ const setComparedRegions = (e) => {
     width: 100%;
     margin: 5px 0;
 }
-.ctrl-block-inputs:has(> :last-child:nth-child(1)) {
+.ctrl-block-inputs:has(:global(> :last-child:nth-child(1))) {
     /** rule for .ctrl-block-inputs that contain only 1 child */
     align-items: flex-start;
 }

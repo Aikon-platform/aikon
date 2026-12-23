@@ -1,4 +1,4 @@
-from app.config.settings import APP_LANG, ADDITIONAL_MODULES
+from app.config.settings import APP_LANG, ADDITIONAL_MODULES, MODE
 
 #############################
 #        MODEL NAMES        #
@@ -30,6 +30,9 @@ MODEL_NAMES = {
     "Treatment": {"en": "treatment", "fr": "traitement"},
     "DocumentSet": {"en": "document set", "fr": "sélection de documents"},
 }
+
+# dev|local|prod
+MODE = MODE
 
 MAN = MODEL_NAMES["Manifest"][APP_LANG]
 MS = MODEL_NAMES["Manuscript"][APP_LANG]

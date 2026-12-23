@@ -2,25 +2,41 @@
     import { fade } from "svelte/transition";
     import { onMount, onDestroy } from "svelte";
     import { appLang, mediaPrefix } from "../../constants.js";
-    import { refToIIIF } from "../../utils.js";
+    import { refToIIIF } from "../../utils.svelte.js";
 
-    export let svgPath;
-    export let width = 200;
-    export let fullWidth = false;
-    export let selected = false;
+    /**
+     * @typedef {Object} Props
+     * @property {string} svgPath - must not change during the component's lifetime
+     * @property {number} [width]
+     * @property {boolean} [fullWidth]
+     * @property {boolean} [selected]
+     * @property {import('svelte').Snippet} [actions]
+     */
 
+    /** @type {Props} */
+    let {
+        svgPath,
+        width = 200,
+        fullWidth = false,
+        selected = false,
+        actions
+    } = $props();
+
+    // svelte-ignore state_referenced_locally
     const [wit, digit, canvas, xywh] = svgPath.split("/").pop().replace(".svg", "").split("_");
+    // svelte-ignore state_referenced_locally
     const img = refToIIIF(`${wit}_${digit}_${canvas}`, xywh, `${width},`);
 
-    let isHovered = false;
-    let svgContent = "";
-    let svgViewBox = "";
-    let downloadUrl = "";
+    let svgContent = $state("");
+    let svgViewBox = $state("");
+    let downloadUrl = $state("");
 
-    $: if (svgContent) {
-        const blob = new Blob([svgContent], { type: "image/svg+xml" });
-        downloadUrl = URL.createObjectURL(blob);
-    }
+    $effect(() => {
+        if (svgContent) {
+            const blob = new Blob([svgContent], { type: "image/svg+xml" });
+            downloadUrl = URL.createObjectURL(blob);
+        }
+    });
 
     onDestroy(() => {
         if (downloadUrl) URL.revokeObjectURL(downloadUrl);
@@ -46,11 +62,11 @@
     });
 </script>
 
-<div class="region is-center" class:checked={selected} transition:fade={{ duration: 300 }}>
-    <figure class="image card region-image" style="width: {fullWidth ? '50%' : `${width}px`}; aspect-ratio:{svgViewBox ? svgViewBox.split(' ')[2] / svgViewBox.split(' ')[3] : 1};"
-            on:click on:keyup on:mouseenter={() => isHovered = true} on:mouseleave={() => isHovered = false}>
+<div class="region is-center" class:checked={selected} transition:fade|global={{ duration: 300 }}>
+    <figure class="image card region-image"
+            style="width: {fullWidth ? '50%' : `${width}px`}; aspect-ratio:{svgViewBox ? svgViewBox.split(' ')[2] / svgViewBox.split(' ')[3] : 1};">
         <div class="svg-container">
-            {#if !isHovered && svgContent}
+            {#if svgContent}
                 {@html svgContent}
             {/if}
         </div>
@@ -59,10 +75,10 @@
 
     <div class="region-btn ml-1">
         <a class="button tag" href={downloadUrl} download={svgPath}>
-            <i class="fa-solid fa-download"/>
+            <i class="fa-solid fa-download"></i>
             <span class="tooltip">{appLang === "en" ? "Download SVG" : "Télécharger le SVG"}</span>
         </a>
-        <slot name="actions"/>
+        {@render actions?.()}
     </div>
 </div>
 
@@ -94,5 +110,9 @@
         padding-left: .8em;
         padding-right: .2em;
         color: var(--bulma-link);
+    }
+
+    .region-image:hover .svg-container {
+        display: none;
     }
 </style>

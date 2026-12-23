@@ -25,48 +25,71 @@
                 - contrary to resetting using stores, resetting is isolated: several components can set their own `resetTrigger` contexts, and they will affect their descendant components only.`InputSlider` inheriting from other components will not be affected.
                 - the context is just a trigger and is implementation independent. this means that the same trigger can be used to reset different inputs. in fact, `InputSlider`, `InputDropdown` and `InputToggle` all use the sane `resetTrigger`
                 - the only problem will be if 2 ancestor components of a single input both call `setContext("resetTrigger")`. in those cases, the 2 ancestors will trigger a resetting of the same input,
+
+    NOTE if the minVal/maxVal are updated through reactive props
+        after the start value is set AND if the start value is above the maxVal
+        then the start is defaulted to maxVal by noUiSlider
+        if you receive range after initial value,
+        better set min and max first way above expected start value
 -->
 <script>
-    import { onMount, onDestroy, createEventDispatcher, getContext } from "svelte";
-    import noUiSlider from "nouislider";
+    import { onMount, onDestroy, getContext, mount, unmount } from "svelte";
+    import { maxDecimal } from "../utils.svelte.js";
+
     import "nouislider/dist/nouislider.css";
+    import noUiSlider from "nouislider";
+
     import TooltipGeneric from "./TooltipGeneric.svelte";
 
-    /** @type {number} */
-    export let minVal;
-    /** @type {number} */
-    export let maxVal;
-    /** @type {number|number[]}
-     * default, pre-selected values. if 1 value is provided, then it's a single input slider.
-     * if an array of 2 values is provided, it's a min/max 2 input range slider */
-    export let start;
-    /** @type {number?} */
-    export let step = undefined;
-    /** @type {number?} number of floating points to keep after the decimal */
-    export let roundTo = 2;
-    /** @type {string?} title to give to the slider */
-    export let title = "";
-    /** @type {boolean} if true, emit on set + on update. else, emit only on set */
-    export let emitOnUpdate = false;
+    /**
+     * @typedef {Object} Props
+     * @property {number} minVal
+     * @property {number} maxVal
+     * @property {number|number[]} start
+     * @property {number?} [step]
+     * @property {number?} [roundTo]
+     * @property {string?} [title]
+     * @property {boolean} [emitOnUpdate]
+     */
 
-    const dispatch = createEventDispatcher();
-    const sliderHtmlId = `slider-${crypto.randomUUID()}`;
+    /** @type {Props} */
+    let {
+        minVal,
+        maxVal,
+        start,
+        step = undefined,
+        roundTo = 2,
+        title = "",
+        emitOnUpdate = false,
+        onupdateslider
+    } = $props();
+
+    // svelte-ignore state_referenced_locally
     const isRange = Array.isArray(start) && start.length === 2 && start.every(n => !isNaN(parseFloat(n)));  // true if number, number
-    const handleHtmlIds = isRange
-        ? [crypto.randomUUID(), crypto.randomUUID()].map(id => `noUi-handle-${id}`)
-        : [`noUi-handle-${crypto.randomUUID()}`];
+
+    // slider element, holds the noUiSlider object
+    let slider;
+    // defined in onMount
+    let handleTooltips = $state([]);
+
+    /** @type {number | number[]} if isRange, [min,max] ; otherwise, 1 number*/
+    // svelte-ignore state_referenced_locally
+    let selectedVal = $state(start);
+    const selectedValues = $derived(Array.isArray(selectedVal) ? selectedVal : [selectedVal]);
+
+    let prevValue = null;
+    // svelte-ignore state_referenced_locally
+    let prevStart = start;
+    // svelte-ignore state_referenced_locally
+    let prevRange = { min: minVal, max: maxVal };
+
+    // helpers
 
     /** @type {writable} the `resetTrigger` context stores a writable. we subscribe to the writable,
-     * and when its value is updated, reset InputSlider */
+     * and when its value is updated, reset InputSlider
+     */
     const resetTriggerContext = getContext("resetTrigger");
-    resetTriggerContext?.subscribe(() => slider?.noUiSlider?.reset());
-
-    let slider;
-    let handleTooltips = [];
-    let selectedVal = start;
-    let prevValue = null;
-    let prevStart = start;
-    let prevRange = { min: minVal, max: maxVal };
+    const unsubscribeResetTrigger = resetTriggerContext?.subscribe(() => slider?.noUiSlider?.reset());
 
     const round = n => Number(n.toFixed(roundTo));
     const roundVal = v => Array.isArray(v) ? v.map(round) : round(v);
@@ -80,62 +103,62 @@
         if (caller === "set" || emitOnUpdate) {
             if (!valuesEqual(val, prevValue)) {
                 prevValue = val;
-                dispatch("updateSlider", val);
+                onupdateslider?.(val);
             }
         }
     }
 
+    // handle props being updated by parent
+
     // update range if minVal/maxVal change in the parent component
-    $: if (slider?.noUiSlider && (minVal !== prevRange.min || maxVal !== prevRange.max)) {
-        prevRange = { min: minVal, max: maxVal };
-        slider.noUiSlider.updateOptions({ range: { min: minVal, max: maxVal } }, false);
-        // NOTE if the minVal/maxVal are updated through reactive props
-        // NOTE after the start value is set AND if the start value is above the maxVal
-        // NOTE then the start is defaulted to maxVal by noUiSlider
-        // NOTE if you receive range after initial value,
-        // NOTE better set min and max first way above expected start value
-    }
+    $effect(() => {
+        if ((minVal !== prevRange.min || maxVal !== prevRange.max) && slider?.noUiSlider) {
+            prevRange = { min: minVal, max: maxVal };
+            slider.noUiSlider.updateOptions({ range: { min: minVal, max: maxVal } }, false);
+        }
+    });
 
-    // update start if value passed to props change in the parent component
-    $: if (slider?.noUiSlider && !valuesEqual(roundVal(start), roundVal(prevStart))) {
-        prevStart = start;
-        slider.noUiSlider.set(start, false);
-        selectedVal = roundVal(start);
-    }
-
-    $: handleTooltips.forEach((tooltip, i) =>
-        tooltip.$set({ tooltipText: isRange ? selectedVal[i] : selectedVal })
-    );
+    // update start if the parent changes `start`
+    $effect(() => {
+        if (!valuesEqual(roundVal(start), roundVal(prevStart)) && slider?.noUiSlider) {
+            prevStart = start;
+            slider.noUiSlider.set(start, false);
+            selectedVal = roundVal(start);
+        }
+    });
 
     onMount(() => {
-        slider = document.getElementById(sliderHtmlId);
         noUiSlider.create(slider, {
             start,
             step,
             connect: isRange ? true : "lower",
             range: { min: minVal, max: maxVal },
-            handleAttributes: handleHtmlIds.map(id => ({ id }))
         });
         slider.noUiSlider.on("update", () => handleSliderEvent("update"));
         slider.noUiSlider.on("set", () => handleSliderEvent("set"));
 
-        handleTooltips = handleHtmlIds.map((id, i) => new TooltipGeneric({
-            target: document.getElementById(id),
-            props: { tooltipText: isRange ? selectedVal[i] : selectedVal }
+        const handles = slider.querySelectorAll(".noUi-handle");
+        handleTooltips = [...handles].map((handle, i) => mount(TooltipGeneric, {
+            target: handle,
+            props: { get tooltipText() { return String(selectedValues[i]); } }
         }));
     });
 
-    onDestroy(() => slider?.noUiSlider?.destroy());
+    onDestroy(() => {
+        unsubscribeResetTrigger?.();
+        handleTooltips.forEach(tooltip => unmount(tooltip));
+        slider?.noUiSlider?.destroy();
+    });
 </script>
 
 <div>
-    <span>{title} ({selectedVal})</span>
+    <span>{title} ({selectedValues.map(v => maxDecimal(v)).join(" – ")})</span>
     <div class="slider-outer-wrapper is-flex flex-direction-row">
-        <span class="range-marker">{minVal}</span>
+        <span class="range-marker">{maxDecimal(minVal)}</span>
         <div class="slider-wrapper">
-            <div class="slider" id={sliderHtmlId}/>
+            <div class="slider" bind:this={slider}></div>
         </div>
-        <span class="range-marker">{maxVal}</span>
+        <span class="range-marker">{maxDecimal(maxVal)}</span>
     </div>
 </div>
 

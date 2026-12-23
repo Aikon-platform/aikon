@@ -1,3 +1,5 @@
+<!-- @migration-task-ok Error while migrating Svelte code: can't migrate `$: visibleRegions = stemmaImages.nodes.filter(n => n.img).map(n => new RegionItem(n.img));` to `$derived` because there's a variable named derived.
+     Rename the variable and try again or migrate by hand. -->
 <!--
 Propagation logic:
 1. The startImageId (clicked line in the in the spatial frieze) determines the starting image placed at the base document node
@@ -11,31 +13,28 @@ Propagation logic:
 -->
 
 <script>
-    import { createEventDispatcher } from "svelte";
-    import { derived } from "svelte/store";
     import {RegionItem} from "../../regions/types.js";
     import RegionModal from "../../regions/modal/RegionModal.svelte";
-    import PageView from "../../regions/modal/PageView.svelte";
-    import RegionCard from "../../regions/RegionCard.svelte";
     import RightClick from "../../ui/RightClick.svelte";
     import InputToggle from "../../ui/InputToggle.svelte";
     import StemmaModalEditor from "./StemmaModalEditor.svelte";
-    import Tabs from "../../ui/Tabs.svelte";
-    import { i18n } from "../../utils.js";
+    import { i18n } from "../../utils.svelte.js";
     import { createStemmaInteraction, createStemmaMenu } from "./stemmaInteraction.js";
-    import QueryExpansionView from "../../regions/modal/QueryExpansionView.svelte";
     import RegionTabs from "../../regions/modal/RegionTabs.svelte";
 
-    export let stemmaStore;
-    export let visiblePairs;
-    export let imageNodes;
-    export let documents;
-    export let startImageId = null;
-    export let baseDocId = null;
-    let startFromImage = false;
+    let {
+        stemmaStore,
+        visiblePairs,
+        imageNodes,
+        documents,
+        startImageId = null,
+        baseDocId = null,
+        onanchorselect
+    } = $props();
 
-    const dispatch = createEventDispatcher();
-    const { edges, nodePositions, nodeTitles, updateNodeTitle, updateEdgeLabel, addEdge } = stemmaStore;
+    let startFromImage = $state(false);
+
+    const { edges, nodePositions, nodeTitles, updateNodeTitle, updateEdgeLabel, addEdge } = $derived(stemmaStore);
 
     const interaction = createStemmaInteraction(stemmaStore);
     const { transform, dragOverride, drawingEdge } = interaction;
@@ -58,11 +57,11 @@ Propagation logic:
     const ADD_TO_STEMMA_K = 1;
 
     const IMG_SIZE = 150;
-    let svgEl, containerEl;
-    let width = 800, height = 600;
+    let svgEl = $state(), containerEl;
+    let width = $state(800), height = $state(600);
 
-    let editingNode = null;
-    let editingEdge = null;
+    let editingNode = $state(null);
+    let editingEdge = $state(null);
 
     const stemmaMenu = createStemmaMenu(stemmaStore, {
         onRename: node => editingNode = { id: node.docId, title: $nodeTitles[node.docId] || node.title, color: node.color },
@@ -81,7 +80,12 @@ Propagation logic:
         const isAnchor = node.docId === baseDocId && node.imageId === startImageId;
         stemmaMenu.openNodeMenu(e, node, [
             { label: i18n("openModal", t), icon: "expand", disabled: noImg, action: () => openImg(node) },
-            { label: i18n("setAnchor", t), icon: "anchor", disabled: noImg || isAnchor, action: () => dispatch("anchorselect", { imageId: node.imageId, baseDocId: node.docId }) },
+            {
+                label: i18n("setAnchor", t),
+                icon: "anchor",
+                disabled: noImg || isAnchor,
+                action: () => onanchorselect({ imageId: node.imageId, baseDocId: node.docId })
+            },
         ]);
     }
 
@@ -95,46 +99,38 @@ Propagation logic:
     }
 
     let attached = false;
-    $: if (svgEl && !attached) {
-        interaction.attach(svgEl);
-        attached = true;
-    }
-    $: if (!stemmaImages.nodes.length) attached = false;
+    $effect(() => {
+        if (svgEl && !attached) {
+            interaction.attach(svgEl);
+            attached = true;
+        }
+    });
+    $effect(() => {if (!stemmaImages.nodes.length) attached = false});
 
     let lastAnchorKey = null;
-    $: {
+    $effect(() => {
         const key = `${startImageId}-${baseDocId}`;
         if (key !== lastAnchorKey && stemmaImages.nodes.length && svgEl) {
             interaction.positionCenter(stemmaImages.nodes, { nodeWidth: IMG_SIZE, nodeHeight: IMG_SIZE });
             lastAnchorKey = key;
         }
-    }
+    })
 
-    function orderRank(doc) {
-        return [doc?.min_date ?? Infinity, doc?.title ?? "", doc?.id ?? Infinity];
-    }
-    function isEarlier(a, b) {
-        const [da, ta, ia] = orderRank(a), [db, tb, ib] = orderRank(b);
-        if (da !== db) return da < db;
-        const c = ta.localeCompare(tb);
-        return c !== 0 ? c < 0 : ia < ib;
-    }
+    // function orderRank(doc) {
+    //     return [doc?.min_date ?? Infinity, doc?.title ?? "", doc?.id ?? Infinity];
+    // }
+    // function isEarlier(a, b) {
+    //     const [da, ta, ia] = orderRank(a), [db, tb, ib] = orderRank(b);
+    //     if (da !== db) return da < db;
+    //     const c = ta.localeCompare(tb);
+    //     return c !== 0 ? c < 0 : ia < ib;
+    // }
 
-    let modalOpen = false;
-    let clickedRegionIdx = 0;
-    $: visibleRegions = stemmaImages.nodes.filter(n => n.img).map(n => new RegionItem(n.img));
+    // const handleNavigate = ({ index, item }) => clickedRegionIdx = index ?? 0;
 
-    const openImg = (node) => {
-        if (!node.img) return;
-        clickedRegionIdx = visibleRegions.findIndex(r => r.id === node.imageId);
-        modalOpen = true;
-    };
-
-    const handleNavigate = (e) => clickedRegionIdx = e.detail.index ?? 0;
-
-    const pairIndex = derived(visiblePairs, $pairs => {
+    const pairIndex = $derived.by(() => {
         const idx = new Map();
-        for (const p of $pairs) {
+        for (const p of $visiblePairs) {
             const key1 = `${p.digit_1}-${p.digit_2}`;
             const key2 = `${p.digit_2}-${p.digit_1}`;
             if (!idx.has(key1)) idx.set(key1, []);
@@ -145,8 +141,30 @@ Propagation logic:
         return idx;
     });
 
-    let stemmaImages = { nodes: [], edges: [] };
-    $: stemmaImages = computeStemma($edges, $nodePositions, documents, $pairIndex, $imageNodes, startImageId, baseDocId, $nodeTitles, startFromImage);
+    /** @type {{ nodes: Any[], edges: Any[] }} */
+    let stemmaImages = $derived(
+        computeStemma(
+            $edges,
+            $nodePositions,
+            documents,
+            pairIndex,
+            $imageNodes,
+            startImageId,
+            baseDocId,
+            $nodeTitles,
+            startFromImage
+        )
+    );
+
+    let modalOpen = $state(false);
+    let clickedRegionIdx = $state(0);
+    let visibleRegions = $derived(stemmaImages.nodes.filter(n => n.img).map(n => new RegionItem(n.img)));
+
+    const openImg = (node) => {
+        if (!node.img) return;
+        clickedRegionIdx = visibleRegions.findIndex(r => r.id === node.imageId);
+        modalOpen = true;
+    };
 
     function computeStemma(edges, positions, docs, pairIdx, imgNodes, startImgId, baseId, titles, fromImage) {
         if (!startImgId || !baseId) return {nodes: [], edges: []};
@@ -281,13 +299,15 @@ Propagation logic:
         return override?.docId === node.docId ? { ...node, x: override.x, y: override.y } : node;
     }
 
-    function saveTitle({ detail }) {
-        if (detail.value) updateNodeTitle(editingNode.id, detail.value);
+    /** @param {string} modalTitle */
+    function saveTitle(modalTitle) {
+        if (modalTitle) updateNodeTitle(editingNode.id, modalTitle);
         editingNode = null;
     }
 
-    function saveEdge({ detail }) {
-        updateEdgeLabel(editingEdge.source.docId, editingEdge.target.docId, detail.value);
+    /** @param {string} edgeLabel */
+    function saveEdge(edgeLabel) {
+        updateEdgeLabel(editingEdge.source.docId, editingEdge.target.docId, edgeLabel);
         editingEdge = null;
     }
 
@@ -303,8 +323,10 @@ Propagation logic:
 
 <div id="img-stemma" class="stemma-container" bind:this={containerEl} bind:clientWidth={width} bind:clientHeight={height} style={`height: ${stemmaImages.nodes.length ? "60vh" : "50px"}`}>
     {#if stemmaImages.nodes.length}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
         <svg bind:this={svgEl} class="stemma-svg" viewBox="0 0 {width} {height}"
-             on:pointermove={interaction.onPointerMove} on:pointerup={interaction.onPointerUp}>
+             onpointermove={interaction.onPointerMove} onpointerup={interaction.onPointerUp}
+        >
             <defs>
                 <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
                     <polygon points="0 0, 10 3.5, 0 7" fill="var(--bulma-body-color)"/>
@@ -319,7 +341,7 @@ Propagation logic:
                     {@const y1 = s.y + edge.source.h}
                     {@const x2 = t2.x + edge.target.w/2}
                     {@const y2 = t2.y}
-                    <g class="edge-group" on:contextmenu={e => edge.extra ? openExtraEdgeMenu(e, edge) : stemmaMenu.openEdgeMenu(e, edge)}>
+                    <g class="edge-group" oncontextmenu={e => edge.extra ? openExtraEdgeMenu(e, edge) : stemmaMenu.openEdgeMenu(e, edge)}>
                         <line class="edge-hit" {x1} {y1} {x2} {y2} stroke-width={10 / $transform.k}/>
                         <line class="edge" {x1} {y1} {x2} {y2}
                               stroke={edge.extra ? "transparent" : "var(--bulma-body-color)"}
@@ -348,8 +370,8 @@ Propagation logic:
                     <g data-node-id={node.docId}
                        transform="translate({p.x},{p.y})"
                        style="cursor: grab"
-                       on:pointerdown={e => interaction.onPointerDown(e, node)}
-                       on:contextmenu={e => openNodeMenu(e, node)}>
+                       onpointerdown={e => interaction.onPointerDown(e, node)}
+                       oncontextmenu={e => openNodeMenu(e, node)}>
                         <rect width={node.w} height={node.h} rx="4"
                               fill={node.color} stroke={node.color}
                               stroke-width={node.imageId === startImageId && node.docId === baseDocId ? 20 : 10}/>
@@ -363,27 +385,43 @@ Propagation logic:
             </g>
         </svg>
         <div class="toggle-btn">
-            <InputToggle toggleLabel={i18n("startFromImage", t)} start={startFromImage} on:updateChecked={e => startFromImage = e.detail}/>
+            <InputToggle toggleLabel={i18n("startFromImage", t)} start={startFromImage} onupdatechecked={checked => startFromImage = checked}/>
         </div>
     {:else}
         <p class="has-text-grey is-size-6 p-3 mb-3">{i18n("select", t)}</p>
     {/if}
 </div>
 
-<RegionModal items={visibleRegions} bind:currentIndex={clickedRegionIdx} bind:open={modalOpen} on:navigate={handleNavigate}>
-    <svelte:fragment let:item={currentItem}>
-        <RegionTabs item={currentItem}/>
-    </svelte:fragment>
+<RegionModal
+    items={visibleRegions}
+    bind:currentIndex={clickedRegionIdx}
+    bind:open={modalOpen}
+>
+    {#snippet children({ item: currentItem })}
+
+           <RegionTabs item={currentItem}/>
+
+   {/snippet}
 </RegionModal>
 
 <RightClick bind:open={$menu.open} x={$menu.x} y={$menu.y} items={$menu.items}/>
 
 {#key editingNode}
-    <StemmaModalEditor type="node" target={editingNode} on:save={saveTitle} on:close={() => editingNode = null}/>
+    <StemmaModalEditor
+        type="node"
+        target={editingNode}
+        onmodalsave={saveTitle}
+        onmodalclose={() => editingNode = null}
+    />
 {/key}
 
 {#key editingEdge}
-    <StemmaModalEditor type="edge" target={editingEdge} on:save={saveEdge} on:close={() => editingEdge = null}/>
+    <StemmaModalEditor
+        type="edge"
+        target={editingEdge}
+        onmodalsave={saveEdge}
+        onmodalclose={() => editingEdge = null}
+    />
 {/key}
 
 <style>

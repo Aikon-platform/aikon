@@ -24,25 +24,24 @@
 
     good to know:
     - about resetting: the ancestor must define a context with `setContext("resetTrigger")` holding a `writable` store. when the store's value changes, resetting is triggered. see `InputSlider.svelte` for more details.
-    - `structuredClone()` MUST be used to deep-copy props and objects passed from a function to another. otherwise, it will cause VERY WEIRD SIDE EFFECTS (modifying data in the parent component that is received as a props in this component...)
+    - `$state.snapshot()` MUST be used to deep-copy props and objects passed from a function to another. otherwise, it will cause VERY WEIRD SIDE EFFECTS (modifying data in the parent component that is received as a props in this component...)
     - the use of global variables/objects are reduced to a strict minimum to simplifiy the flow, but are still necessary
     - this component provides a "selectAll" props. choices.js handles this by adding all `choicesItems` one by one, which creates a lot of intermediate states on this component. to mitigate this, when `selectAll` is clicked, the emitting of events is blocked for a `ispatchLockDuration` ms. `bufferedDispatch` handles the lifecycle.
 -->
 
 <script>
-    import { onMount, onDestroy, createEventDispatcher, getContext } from "svelte";
+    import { onMount, onDestroy, getContext } from "svelte";
 
     import Choices from "choices.js";
     import "choices.js/public/assets/styles/choices.css";
 
     import { appLang } from "../constants";
-    import { createNewAndOld, equalArrayShallow } from "../utils";
+    import { createNewAndOld, equalArrayShallow } from "../utils.svelte.js";
 
     import TooltipGeneric from "./TooltipGeneric.svelte";
-
     /////////////////////////////////////////////////////
 
-    /** @typedef {import("../utils").NewAndOldType} NewAndOldType */
+    /** @typedef {import("../utils.svelte.js").NewAndOldType} NewAndOldType */
 
     /**
      * @typedef DropdownChoice
@@ -66,30 +65,36 @@
      * @type {DropdownChoice[]}
      */
 
-    /** @type {DropdownChoiceArray} */
-    export let choicesItems;
-    /** @type {DropdownChoice.value[]} the items selected by default, represented as an array of DropdownChoice.value */
-    export let start = [];
-    /** @type {Boolean} */
-    export let multiple;
-    /** @type {String} */
-    export let searchable = true;
-    /** @type {Boolean} if true, UI will be lighter */
-    export let lightDisplay = false;
-    /** @type {String} */
-    export let placeholder = appLang === "fr" ? "Sélectionner une valeur" : "Select a value";
-    /** @type {String?} */
-    export let title = undefined;
-    /** @type {Boolean} if True, extra "Select All" and "Unselect All" options will be preprended to `choicesItems`. clicking on them will (un)select all choicesItems. by default, true for multi-choice, false for single-choice */
-    export let selectAll = multiple;
+    /**
+     * @typedef {Object} Props
+     * @property {DropdownChoiceArray} choicesItems
+     * @property {DropdownChoice.value[]} [start]
+     * @property {Boolean} multiple
+     * @property {String} [searchable]
+     * @property {Boolean} [lightDisplay]
+     * @property {String} [placeholder]
+     * @property {String?} [title]
+     * @property {Boolean} [selectAll]
+     */
+
+    /** @type {Props} */
+    let {
+        choicesItems,
+        start = [],
+        multiple,
+        searchable = true,
+        lightDisplay = false,
+        placeholder = appLang === "fr" ? "Sélectionner une valeur" : "Select a value",
+        title = undefined,
+        selectAll = multiple,
+        onupdatevalues
+    } = $props();
 
     const htmlId = `input-dropdown-select-${window.crypto.randomUUID()}`;
     const counterHtmlId = `input-dropdown-counter-${window.crypto.randomUUID()}`;
     const selectAllValue = `select-all-${window.crypto.randomUUID()}`;  // the value of "(un)select all" option is an UUID to ensure that the value is not a duplicate of an other item in `choices`
     const unSelectAllValue = `unselect-all-${window.crypto.randomUUID()}`;
     const dispatchLockDuration = 250;
-
-    const dispatch = createEventDispatcher();
 
     /** @type {Choices} defined in `initChoices()` */
     let choicesObj;
@@ -103,13 +108,10 @@
     resetTriggerContext?.subscribe(() => resetInputDropdown(choicesObj, choicesItems, start, selectAll));
 
     /** @type {Array} array of DropdownChoiceItem.value */
-    let selectedValues = [];
+    let selectedValues = $state([]);
 
     /** @type {Array} temprarily toggled in `useDispatchLock`. when true, will block all requests */
-    let dispatchLock = false;
-
-    /** dispatching of selected elements to the parent component happens when `selectedValues` is updated and `dispatchLock` is set to false. this avoids intermediate calls to `dispatch` when selecting all elements. */
-    $: bufferedDispatch(selectedValues, dispatchLock);
+    let dispatchLock = $state(false);
 
     /////////////////////////////////////////////////////
 
@@ -123,7 +125,7 @@
         if ( !_dispatchLock ) {
             newAndOldSelectedValues.set(_selectedValues);
             if ( !newAndOldSelectedValues.same()  ) {
-                dispatch("updateValues", selectedValues);
+                onupdatevalues(selectedValues);
             }
         }
     };
@@ -168,8 +170,8 @@
      * @param {boolean} _selectedAll
      */
     function initData(_choicesItems, _start, _selectAll) {
-        _choicesItems = structuredClone(_choicesItems);
-        _start = structuredClone(_start);
+        _choicesItems = $state.snapshot(_choicesItems);
+        _start = $state.snapshot(_start);
         // all items in _choicesItems with `selected: true` will be automatically pre-selected.
         _choicesItems = formatChoices(_choicesItems, _selectAll).map(c =>
             _start.includes(c.value)
@@ -206,8 +208,8 @@
      *              => `onAddItem` called, once per item in `_choicesItems`. but then, the `selectAllValue===false` branch is called, unlike in the original `onAddItem`
      * => in practice, onAddItem will add all items twice. to mitigate this, when clicking on `Select All`,
      *  - [...new Set()] is used to deduplicate `localSelectedValues`.
-     *  - `dispatchLock` is used to block all the `dispatch("updateValues")` that would be called when adding each individual item to `localSelectedValues`, until all items have been added
-     *  - `bufferedDispatch()` will be triggered when reassigning `selectedValues`. it will `dispatch("updateValues")`, once `dispatchLock` is freed and all items have been added.
+     *  - `dispatchLock` is used to block all the `onupdatevalues()` that would be called when adding each individual item to `localSelectedValues`, until all items have been added
+     *  - `bufferedDispatch()` will be triggered when reassigning `selectedValues`. it will `onupdatevalues()`, once `dispatchLock` is freed and all items have been added.
      * @param {Object} e: the svelte event
      * @param {Choices} _choicesObj
      * @param {DropdownChoiceArray} _choicesItems
@@ -217,8 +219,9 @@
      * @returns {any[]} : the updated _selectedValues
      */
     const onAddItem = (e, _choicesObj, _choicesItems, _selectedValues, _selectAllValue, _unSelectAllValue) => {
-        _selectedValues = structuredClone(_selectedValues);
-        _choicesItems = structuredClone(_choicesItems);
+        _selectedValues = $state.snapshot(_selectedValues);
+        _choicesItems = $state.snapshot(_choicesItems);
+        // select all
         if (e.detail.value === _selectAllValue) {
             useDispatchLock();
             // set `selectedValues` + unselect all previous choices and reselect all choices except the Select/Unselect ones.
@@ -237,11 +240,13 @@
                     .filter(c => c.selected===true)
                     .map(c => c.value)
             )];
+        // unselect all
         } else if (e.detail.value === _unSelectAllValue) {
             _choicesObj
                 .removeActiveItems()
                 .hideDropdown();
             _selectedValues = [];
+        // other cases
         } else {
             _selectedValues =
                 multiple===true
@@ -257,7 +262,7 @@
      * @returns {any[]} : the updated _selectedValues
      */
     const onRemoveItem = (e, _selectedValues) =>
-        structuredClone(_selectedValues).filter(s => s !== e.detail.value);
+        $state.snapshot(_selectedValues).filter(s => s !== e.detail.value);
 
     const strip = s => s.replace(/<[^>]*>/g, "").trim();
 
@@ -304,7 +309,7 @@
                     : `Only ${maxItemCount} items can be added`
         })
 
-        // reassigning `selectedValues` will trigger a dispatch of `updateValues` (see `bufferedDispatch`)
+        // reassigning `selectedValues` will trigger a `onupdatevalues` (see `bufferedDispatch`)
         choicesTarget.addEventListener("addItem", (e) => {
             selectedValues = onAddItem(e, choicesObj, _choicesItems, selectedValues, selectAllValue, unSelectAllValue)
         });
@@ -329,28 +334,36 @@
         plural: appLang === "en" ? "selected values" : "valeurs sélectionnées",
         singular: appLang === "en" ? "selected value" : "valeur sélectionnée",
     }
+    const tooltipText = $derived(
+        `${selectedValues.length} ${selected[selectedValues.length > 1 ? 'plural' : 'singular']}`
+    );
+
+    /** dispatching of selected elements to the parent component happens when `selectedValues` is updated and `dispatchLock` is set to false. this avoids intermediate calls to `onupdatevalues` when selecting all elements. */
+    $effect(() => {
+        bufferedDispatch(selectedValues, dispatchLock);
+    });
 </script>
 
 
 <div class="input-dropdown-select-wrapper">
-    {#if title!==undefined }
+    {#if title!==undefined}
         <label for={htmlId}>{title}</label>
     {/if}
     <div class="input-dropdown-select {multiple ? 'is-multiple' : 'is-single'}
             {multiple && selectedValues.length ? 'is-flex is-justify-content-flex-start is-align-items-center' : ''}"
             class:light-display={lightDisplay}>
         {#if multiple}
-            {#if selectedValues.length }
+            {#if selectedValues.length}
                 <span class="is-relative">
                     <span id={counterHtmlId} class="input-dropdown-count tag m-1">
                         { selectedValues.length }
                     </span>
-                    <TooltipGeneric targetHtmlId={counterHtmlId} tooltipText={selected[selectedValues.length > 1 ? 'plural' : 'singular']}/>
+                    <TooltipGeneric targetHtmlId={counterHtmlId} {tooltipText}/>
                 </span>
             {/if}
-            <select id={htmlId} name={htmlId} aria-label={title} class="m-1" multiple/>
+            <select id={htmlId} name={htmlId} aria-label={title} class="m-1" multiple></select>
         {:else}
-            <select id={htmlId} name={htmlId} aria-label={title} class="m-1"/>
+            <select id={htmlId} name={htmlId} aria-label={title} class="m-1"></select>
         {/if}
     </div>
 
@@ -400,12 +413,18 @@
         margin-bottom: -0.5em;
     }
     .input-dropdown-select.is-multiple :global(.choices__inner .dropdown-item) {
-        background-color: var(--bulma-light);
+        background-color: var(--contrasted);
         color: var(--bulma-text);
         border: var(--default-border);
+        margin-bottom: 4px;
     }
     .input-dropdown-select.is-multiple :global(.choices__inner .dropdown-item .choices__button) {
-        filter: invert(1);
+        padding-right: 0.5em;
+        border-left: none;
+        margin-left: 0;
+        background-image: none;
+        background-color: var(--bulma-text);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.99486 7.00636C6.60433 7.39689 6.60433 8.03005 6.99486 8.42058L10.58 12.0057L6.99486 15.5909C6.60433 15.9814 6.60433 16.6146 6.99486 17.0051C7.38538 17.3956 8.01855 17.3956 8.40907 17.0051L11.9942 13.4199L15.5794 17.0051C15.9699 17.3956 16.6031 17.3956 16.9936 17.0051C17.3841 16.6146 17.3841 15.9814 16.9936 15.5909L13.4084 12.0057L16.9936 8.42059C17.3841 8.03007 17.3841 7.3969 16.9936 7.00638C16.603 6.61585 15.9699 6.61585 15.5794 7.00638L11.9942 10.5915L8.40907 7.00636C8.01855 6.61584 7.38538 6.61584 6.99486 7.00636Z'/%3E%3C/svg%3E") center / contain no-repeat;
     }
     /** selected item (multi placeholder) */
     :global(.choices__item.choices__placeholder) {
@@ -422,6 +441,7 @@
         background-color: transparent;
         color: var(--bulma-body-background);
         font-size: 0.9em;
+        width: 100% !important;
     }
     /** selected item (single) */
     :global(.choices__list--single .choices__item) {

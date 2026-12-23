@@ -6,44 +6,53 @@
     - resetting is done by getting the `resetTrigger` context which holds a writable store, subscribing to it, and when it updates, triggering `resetInputCheckbox`
 -->
 <script>
-    import { createEventDispatcher, getContext } from "svelte";
+    import { getContext } from "svelte";
+    import TooltipGeneric from "./TooltipGeneric.svelte";
 
-    ///////////////////////////////////////////
+    /**
+     * @typedef {Object} Props
+     * @property {String} toggleLabel
+     * @property {String} [toggleDesc]
+     * @property {Boolean} [start]
+     * @property {Boolean} [buttonDisplay]
+     */
 
-    /** @type {String} */
-    export let toggleLabel;
-    /** @type {Boolean} default value */
-    export let start = false;
-    /** @type {Boolean} button-like styling */
-    export let buttonDisplay = false;
+    /** @type {Props} */
+    let { toggleLabel, toggleDesc, start = false, buttonDisplay = false, onupdatechecked } = $props();
 
     const htmlId = `input-toggle-${window.crypto.randomUUID()}`;
-    const dispatch = createEventDispatcher(resetInputCheckbox);
 
-    const resetTriggerContext = getContext("resetTrigger") || undefined;
-    resetTriggerContext?.subscribe(resetInputCheckbox);
+    const resetTriggerContext = getContext("resetTrigger");
+    const unsub = resetTriggerContext?.subscribe(resetInputCheckbox);
+    $effect(() => () => unsub?.());
 
-    let isChecked = start;
-    $: dispatch("updateChecked", isChecked);
+    // svelte-ignore state_referenced_locally
+    let isChecked = $state(start);
 
-    ///////////////////////////////////////////
-
-    const toggleOnClick = () => isChecked = !isChecked;
+    // update state and dispatch new value
+    function setChecked(value) {
+        isChecked = value;
+        onupdatechecked(isChecked);
+    }
 
     function resetInputCheckbox() {
-        isChecked = start;
+        setChecked(start);
     }
+    const toggleOnClick = () => setChecked(!isChecked);
 </script>
 
-<button id={htmlId} name={htmlId} aria-label={toggleLabel} on:click|preventDefault={toggleOnClick}
+<button type="button" id={htmlId} name={htmlId} aria-label={toggleLabel} onclick={toggleOnClick}
         class="input-checkbox-wrapper is-ghost is-flex is-align-items-center is-justify-content-center p-2 pl-3 pr-3"
         class:is-checked={isChecked} class:is-clickable={buttonDisplay} class:button={buttonDisplay}>
     <span class="switch mr-2">
         <span class="switch-control">
-            <span class="switch-spot"/>
+            <span class="switch-spot"></span>
         </span>
     </span>
     <span class="label">{toggleLabel}</span>
+    {#if toggleDesc}
+        <TooltipGeneric targetHtmlId={htmlId} tooltipText={toggleDesc}/>
+    {/if}
 </button>
 
 <style>

@@ -89,7 +89,12 @@
     {% if instance %}
         <script>
             const docSet = {{ instance.to_json|js|safe }};
+            const modelName = "{{ model_name }}";
         </script>
-        <script src="{% static 'svelte/documentSet.js' %}"></script>
+        {% if MODE == "dev" %}
+            <script type="module" src="http://localhost:5173/src/documentSet/document-set.js"></script>
+        {% else %}
+            <script type="module" src="{% static 'svelte/documentSet.js' %}"></script>
+        {% endif %}
     {% endif %}
 {% endblock %}

@@ -1,13 +1,23 @@
 <script>
     import CategoryButton from "../../regions/similarity/CategoryButton.svelte";
 
-    export let categories;
-    /** {category: nb of pairs} */
-    export let counts = {};
-    /** @type {Set<number>} */
-    export let selected;
-    export let toggle;
-    export let disabled = false;
+    /**
+     * @typedef {Object} Props
+     * @property {any} categories
+     * @property {any} [counts] - {category: nb of pairs}
+     * @property {Set<number>} selected
+     * @property {any} toggle
+     * @property {boolean} [disabled]
+     */
+
+    /** @type {Props} */
+    let {
+        categories,
+        counts = {},
+        selected,
+        toggle,
+        disabled = false
+    } = $props();
 </script>
 
 <div class="level is-mobile mb-0" class:is-disabled={disabled}>

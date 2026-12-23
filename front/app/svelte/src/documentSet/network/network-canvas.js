@@ -191,7 +191,8 @@ export function createCanvas(div, nodes, links = null, onSelectionChange, onMode
             if (onModeChange) onModeChange(mode);
             render();
             return mode;
-        }
+        },
+        isSelectionMode: () => selectionManager && selectionManager.isSelectionMode()
     };
 }
 

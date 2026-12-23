@@ -1,24 +1,34 @@
 <script>
-    import { createEventDispatcher } from "svelte";
     import { appLang } from "../constants.js";
 
-    export let items = [];
-    export let placeholder = `${appLang === "en" ? "Select" : "Sélectionner"} ...`;
-    export let name = "";
-    export let id = "";
+    /**
+     * @typedef {Object} Props
+     * @property {any} [items]
+     * @property {any} [placeholder]
+     * @property {string} [name]
+     * @property {string} [id]
+     */
 
-    let inputValue = "";
-    let filteredItems = [];
-    let isOpen = false;
-    let selectedIndex = -1;
-    let selectedItem = null;
+    /** @type {Props} */
+    let {
+        items = [],
+        placeholder = `${appLang === "en" ? "Select" : "Sélectionner"} ...`,
+        name = "",
+        id = "",
+        onelselect
+    } = $props();
+
+    let inputValue = $state("");
+    let filteredItems = $state([]);
+    let isOpen = $state(false);
+    let selectedIndex = $state(-1);
+    let selectedItem = $state(null);
 
     // TODO when emptying field, reset selectedIndex + selected ID
     // TODO when clicking once on the option to select, make autocomplete list disappear
 
-    const dispatch = createEventDispatcher();
 
-    $: {
+    $effect.pre(() => {
         if (inputValue.length > 0) {
             filteredItems = items.filter(item =>
                 item.label.toLowerCase().includes(inputValue.toLowerCase())
@@ -29,10 +39,10 @@
             isOpen = false;
             if (selectedItem) {
                 selectedItem = null;
-                dispatch("select", { id: null, label: "" });
+                onelselect({ id: null, label: "" });
             }
         }
-    }
+    });
 
     function handleInput() {
         selectedIndex = -1;
@@ -55,21 +65,27 @@
         inputValue = item.label;
         selectedItem = item;
         isOpen = false;
-        dispatch("select", item);
+        onelselect(item);
     }
 </script>
 
 <div class="autocomplete">
     <input class="input is-small is-wide" {name} {id}
-           bind:value={inputValue} on:input={handleInput} on:keydown={handleKeydown}
+           bind:value={inputValue} oninput={handleInput} onkeydown={handleKeydown}
            {placeholder} autocomplete="off"/>
     {#if isOpen}
         <ul class="autocomplete-list is-wide">
             {#each filteredItems as item, index}
-                <li class:selected={index === selectedIndex}
-                    on:click={() => selectItem(item)} on:keyup={null}>
+                <!-- svelte-ignore a11y_click_events_have_key_events -->
+                <li id="{id}-option-{index}" role="option" tabindex="-1"
+                    class:selected={index === selectedIndex} aria-selected={index === selectedIndex}
+                    onclick={() => selectItem(item)}>
                     {item.label}
                 </li>
+<!--                <li class:selected={index === selectedIndex}-->
+<!--                    onclick={() => selectItem(item)} onkeyup={null}>-->
+<!--                    {item.label}-->
+<!--                </li>-->
             {/each}
         </ul>
     {/if}

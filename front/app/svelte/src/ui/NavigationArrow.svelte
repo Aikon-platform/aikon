@@ -1,21 +1,35 @@
 <script>
-    export let direction = ""; // 'left', 'right', 'up', 'down'
 
-    export let delta = 0 // -1 or 1 for page navigation
-    export let axis = null; // 'horizontal' or 'vertical'
-    export let navigationFct = () => {}; // function to call on click
-    export let css = ""; // additional css styles
-    export let icon = "chevron";
-    export let text = "";
+    /**
+     * @typedef {Object} Props
+     * @property {string} [direction] - 'left', 'right', 'up', 'down'
+     * @property {number} [delta] - -1 or 1 for page navigation
+     * @property {any} [axis] - 'horizontal' or 'vertical'
+     * @property {any} [navigationFct] - function to call on click
+     * @property {string} [css] - additional css styles
+     * @property {string} [icon]
+     * @property {string} [text]
+     */
+
+    /** @type {Props} */
+    let {
+        direction = "",
+        delta = 0,
+        axis = null,
+        navigationFct = () => {},
+        css = "",
+        icon = "chevron",
+        text = ""
+    } = $props();
 </script>
 
 <button class="nav-btn nav-{direction} is-flex is-flex-direction-column is-align-items-center"
-        on:click={() => navigationFct(delta, axis)} aria-label="Navigate {direction}" style="{css}">
+        onclick={() => navigationFct(delta, axis)} aria-label="Navigate {direction}" style="{css}">
     {#if text}
         <span class="is-size-7 mb-1 has-text-grey">{text}</span>
     {/if}
     <span class="icon is-small p-0">
-        <i class="fas fa-{icon}-{direction}"/>
+        <i class="fas fa-{icon}-{direction}"></i>
     </span>
 </button>
 

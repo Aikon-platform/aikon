@@ -16,6 +16,7 @@ from app.webapp.utils.constants import (
     PAGE_LEN,
 )
 from app.webapp.models.utils.constants import (
+    MODE,
     MS_ABBR,
     VOL_ABBR,
     WIT_ABBR,
@@ -63,6 +64,7 @@ def global_variables(request):
         "WIT_CHANGE": WIT_CHANGE,
         "CATEGORY_INFO": CATEGORY_INFO,
         "PAGE_LEN": PAGE_LEN,
+        "MODE": MODE,
     }
 
     return {**constants, **ENTITY_NAMES, **ENTITY_DESC}

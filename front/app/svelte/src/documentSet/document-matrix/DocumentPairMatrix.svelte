@@ -1,16 +1,27 @@
 <script>
     import * as d3 from "d3";
-    import {createEventDispatcher} from "svelte";
-    import {i18n} from "../../utils.js";
+    import {i18n} from "../../utils.svelte.js";
 
-    export let doc1 = null;
-    export let doc2 = null;
-    export let pairs = [];
-    export let mode = "image"; // 'page' | 'image'
-    export let cellSize = 5;
-    export let hideEmpty = false;
+    /**
+     * @typedef {Object} Props
+     * @property {any} [doc1]
+     * @property {any} [doc2]
+     * @property {any} [pairs]
+     * @property {string} [mode] - 'page' | 'image'
+     * @property {number} [cellSize]
+     * @property {boolean} [hideEmpty]
+     */
 
-    const dispatch = createEventDispatcher();
+    /** @type {Props} */
+    let {
+        doc1 = null,
+        doc2 = null,
+        pairs = [],
+        mode = "image",
+        cellSize = 5,
+        hideEmpty = false,
+        oncellclick
+    } = $props();
 
     const t = {
         page: {en: "page", fr: "page"},
@@ -18,10 +29,8 @@
         score: {en: "Score", fr: "Score"},
     };
 
-    let container;
+    let container = $state();
 
-    $: scatterData = doc1 && doc2 && pairs.length ? buildScatter(doc1, doc2, pairs, mode, hideEmpty) : null;
-    $: if (container && scatterData) render();
 
     function buildScatter(d1, d2, pairList, m, hide) {
         return m === "image" ? buildImageScatter(d1, d2, pairList, hide) : buildPageScatter(d1, d2, pairList, hide);
@@ -191,7 +200,7 @@
                 const [mx, my] = d3.pointer(event, g.node());
                 const p1 = Math.floor(mx / cellSize) + 1, p2 = Math.floor(my / cellSize) + 1;
                 if (p1 >= 1 && p1 <= maxPage1 && p2 >= 1 && p2 <= maxPage2) {
-                    dispatch("cellclick", {idx1: p1 - 1, idx2: p2 - 1, mode: "page", data: scatterData});
+                    oncellclick({idx1: p1 - 1, idx2: p2 - 1, mode: "page", data: scatterData});
                 }
             });
 
@@ -256,7 +265,7 @@
                 const [mx, my] = d3.pointer(event, g.node());
                 const idx1 = Math.floor(mx / cellSize), idx2 = Math.floor(my / cellSize);
                 if (idx1 >= 0 && idx1 < images1.length && idx2 >= 0 && idx2 < images2.length) {
-                    dispatch("cellclick", {idx1, idx2, mode: "image", data: scatterData});
+                    oncellclick({idx1, idx2, mode: "image", data: scatterData});
                 }
             });
 
@@ -321,6 +330,10 @@
         label.append("text").attr("x", -size / 2 + 14).attr("text-anchor", "start").attr("dominant-baseline", "middle")
             .attr("font-size", "11px").attr("fill", "var(--bulma-text)").text(truncate(`${doc.title} (${suffix})`, size - 20));
     }
+    let scatterData = $derived(doc1 && doc2 && pairs.length ? buildScatter(doc1, doc2, pairs, mode, hideEmpty) : null);
+    $effect.pre(() => {
+        if (container && scatterData) render();
+    });
 </script>
 
 <div id="doc-pair-matrix" class="scatter-container" bind:this={container}></div>

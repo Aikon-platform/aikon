@@ -48,5 +48,9 @@
         const searchFields = {{ search_fields|js|safe }};
         const modelTitle = "{{ model_title }}";
     </script>
-    <script src="{% static 'svelte/recordList.js' %}"></script>
+    {% if MODE == "dev" %}
+        <script type="module" src="http://localhost:5173/src/records/record-list.js"></script>
+    {% else %}
+        <script type="module" src="{% static 'svelte/recordList.js' %}"></script>
+    {% endif %}
 {% endblock %}

@@ -8,10 +8,16 @@
 
     ////////////////////////////////////////
 
-    /** @type {RegionItemType} */
-    export let item;
 
-    $: regionItem = item instanceof RegionItem ? item : new RegionItem(item);
+    /**
+     * @typedef {Object} Props
+     * @property {RegionItemType} item
+     */
+
+    /** @type {Props} */
+    let { item } = $props();
+
+    let regionItem = $derived(item instanceof RegionItem ? item : new RegionItem(item));
 
     /** @returns {string} */
     function buildRedirectionUrl() {

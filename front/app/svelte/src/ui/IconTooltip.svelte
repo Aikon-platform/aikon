@@ -11,16 +11,13 @@
 
 <script>
     import TooltipGeneric from "./TooltipGeneric.svelte";
-
-    export let iconifyIcon,
-        altText,
-        tooltipText;
+    let { iconifyIcon, altText, tooltipText } = $props();
 </script>
 
 
 <div class="is-inline-block icon-tooltip">
     <button>
-        <span class="iconify" data-icon={iconifyIcon} title={altText}/>
+        <span class="iconify" data-icon={iconifyIcon} title={altText}></span>
         <TooltipGeneric {tooltipText}/>
     </button>
 </div>
